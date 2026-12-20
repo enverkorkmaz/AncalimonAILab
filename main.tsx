@@ -383,7 +383,7 @@ function App() {
           <FolderGit2 /> AncalimonFleet <ChevronRight />
           <span>Canlı panel</span>
           <div className="push" />
-          <div className="connection">
+          <div className="connection" role="status" aria-live="polite">
             <i className={online ? "done" : "error"} />
             {online ? "Bağlı" : "Bağlanıyor"}
           </div>
