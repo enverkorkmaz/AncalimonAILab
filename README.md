@@ -1,16 +1,42 @@
 # AncalimonAgentPanel
 
-Mimari önerisi ve ilk sürüm planı · 20 Aralık 2026
+Windows üzerinde Codex CLI görevlerini yöneten yerel panel. Ana ajan iki görev tanımlar. Ajanların komutları, dosya değişiklikleri, test sonuçları ve çalışma süreleri canlı olarak izlenir. Geçmiş çalışmalar yerel SQLite kaydından oynatılabilir.
 
-Bir görev seçildiğinde kimin hangi dosyada çalıştığı, bekleme sebebi, elde edilen kanıt ve hafıza kaydının kaynağı aynı ekrandan izlenebilmeli. İlk hedef Windows üzerinde tek kullanıcı ve yerel Git projeleri. İlk mimari önerisi aşağıdadır. Güncel sürüm ve kullanım için [KULLANIM.md](KULLANIM.md) dosyasına bakın.
+## Başlarken
 
-## Panelde bir görev
+Git, Python 3.12, Node.js 24, Microsoft Edge ve oturumu açık Codex CLI gerekir. Bir Git deposunda çalıştırın. Yazma modu için temiz bir main dalı ve Git kullanıcı bilgisi gerekir.
 
-1. **Görevler** ekranında proje, hedef, izin verilen yollar ve kabul testi girilir. Ana ajan bağımlılıkları ve iş bölümünü önerir. Kullanıcı çalıştırmadan önce kapsamı görür.
-2. **Akış** ekranında görevden paralel ajanlara ve ortak doğrulamaya uzanan bağlantılar görünür. Bir düğüm seçildiğinde son olay, çalışma dizini, yetki, süre, değişen dosyalar ve varsa bekleme nedeni açılır. İlerleme tamamlanan adımlardan hesaplanır. Süre tahmini gösterilmez.
-3. **Ajanlar** ekranında rol, model, bağlı görev ve son etkinlik görünür. Aktif çalışmayı iptal etme ve başarısız denemeyi yeni kimlikle tekrar başlatma desteklenir. Rol bir ayar profilidir. Her deneme ayrı bir CLI sürecidir.
-4. **Doğrulama** ekranı farkı, test komutunu, çıkış kodunu ve test edilen revizyonu birlikte gösterir. Hata ilgili ajana yeni bir düzeltme görevi olarak döner.
-5. **AvenoxBeyin** ekranında proje kayıtları aranır. Her kayıttan görev, revizyon, test ve kaynak nota dönülür. Kullanıcı önerilen özeti inceleyebilir. Mevcut notun değişiklik önizlemesi ve sürüm kontrolü ayrı adımdır.
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+python server.py
+```
+
+[Paneli aç](http://127.0.0.1:8741) · [Kullanım ve sınırlar](KULLANIM.md)
+
+## Çalışma biçimi
+
+- Tek ajan ve paralel inceleme seçenekleri salt okunur çalışır.
+- Kod yazma seçeneğinde iki ajan aynı başlangıç commit’inden ayrı Git çalışma alanlarına ayrılır. Her biri farklı bir kaynak dosyasına sahiptir. Codex otomatik izin incelemesi açıktır.
+- Python denetleyicisi her ajanın dosya kapsamını doğrular, geçici dalda iki commit’i birleştirir ve test edilen sürümü temiz main dalına alır. Uzak depoya kendiliğinden gönderim yapılmaz.
+- Git çalışma alanları bir güvenlik sınırı sağlamaz. Yalnız güvendiğiniz görevleri gönderin. Paneli internete açmayın. İstemler, günlükler ve kod farkları yerel .runtime dizininde kalır. Codex CLI, model erişimi için ağ kullanır.
+
+## Kontroller
+
+```powershell
+python -m unittest test_integration
+npm run build
+node smoke.cjs
+```
+
+Tarayıcı testi sahte görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi üç gerçek Codex oturumu kullanır.
+
+---
+
+## İlk tasarım ve yol haritası
+
+Aşağıdaki ilk plan gelecek aşamaları da içerir. Görev iptali ve panelden hafıza yönetimi henüz uygulanmadı.
 
 ## Önerilen mimari
 
