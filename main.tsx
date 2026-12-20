@@ -196,6 +196,10 @@ function App() {
       }
     : source;
   const agents = run ? agentsAt(run) : [];
+  const completedCommands = agents.reduce(
+    (total, agent) => total + agent.commands.length,
+    0,
+  );
   const selected = agents.find((a) => a.lane === detail);
   const events = run?.events.filter(
     (e) => !filter || (e[3] || "fleet") === filter,
@@ -367,6 +371,7 @@ function App() {
               <i className={run?.status} />
               {status}
             </div>
+            <div className="badge">{completedCommands} komut tamamlandı</div>
           </div>
           {run?.write && (
             <section className="pipeline panel">
