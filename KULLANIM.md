@@ -16,7 +16,7 @@ Yazma modunda otomatik kayıt varsayılan olarak açık. Yeni görev formundan k
 
 Sol menüdeki AvenoxBeyin bölümünden bu panelin kayıtlarını açın. Not içeriği, SHA ve makbuz kayıt anındaki kopyadır. Kasanın diğer notları listelenmez. Başarısız incelemede veya köprü sorunu olduğunda ana dal korunur. Kayıt gerekçesini okuyup Yeniden dene ile işlemi tekrarlayabilirsiniz. Yarım kalan kayıtlar servis açılışında sürdürülür. Önceki sürümün uygun görevlerinde İncele ve kaydet seçeneği vardır.
 
-Varsayılan CLI yolu D:/codex/AvenoxBeyin/beyin.py. Başka bir kurulumda AVENOX_BEYIN_CLI değişkenini mutlak yola ayarlayın. Projenin resmi Codex köprüsüne bağlı olması gerekir. Köprü oturumu, yazma kanıtı ve geri okunan içerik doğrulanmadan kayıt başarılı sayılmaz.
+Varsayılan CLI yolu D:/codex/AncalimonAILab/Brain/beyin.py. Başka bir kurulumda AVENOX_BEYIN_CLI değişkenini mutlak yola ayarlayın. Projenin resmi Codex köprüsüne bağlı olması gerekir. Köprü oturumu, yazma kanıtı ve geri okunan içerik doğrulanmadan kayıt başarılı sayılmaz.
 
 ## Kod yazma
 Yeni görev ekranında ekip ve kod yazma seçeneklerini işaretleyin. İzinli dosyalarda yapılacak somut değişiklikleri tanımlayın. Kapsam main.tsx, Fleet.tsx, style.css, fleet.css ve server.py ile sınırlıdır. Her ajan tek bir dosyada çalışır. Otomatik izin incelemesi kullanılır. Yalnız güvendiğiniz görevleri çalıştırın.

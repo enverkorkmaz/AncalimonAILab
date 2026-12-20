@@ -10,7 +10,8 @@ from pathlib import Path
 
 from integration import ROOT, ALLOWED, git
 
-CLI = Path(os.environ.get("AVENOX_BEYIN_CLI", "D:/codex/AvenoxBeyin/beyin.py"))
+# The Lab keeps the vault beside Projects. Resolve the physical checkout even via Fleet.
+CLI = Path(os.environ.get("AVENOX_BEYIN_CLI", ROOT.parents[1] / "Brain" / "beyin.py"))
 SHA = re.compile("[0-9a-f]{40}")
 SESSION = re.compile("[0-9a-f]{24}")
 
