@@ -35,12 +35,16 @@ def clean(text):
 def emit(run, kind, message):
     global revision
     now = int(time.time()*1000)
-    run["events"].append([now, kind, clean(message)])
-    run["events"] = run["events"][-120:]
+    root = next(r for r in runs if r["id"] == run["id"])
+    event = [now, kind, clean(message), run.get("lane", "fleet")]
+    root["events"].append(event)
+    root["events"] = root["events"][-500:]
+    if run is not root:
+        run["latest"] = event
     if run["status"] != "running":
         run["end"] = now
     with db:
-        db.execute("INSERT OR REPLACE INTO runs VALUES (?,?)", (run["id"], json.dumps(run)))
+        db.execute("INSERT OR REPLACE INTO runs VALUES (?,?)", (root["id"], json.dumps(root)))
     revision += 1
 
 
@@ -51,6 +55,9 @@ def finish(run, ok, msg):
 
 for previous in runs:
     if previous["status"] == "running":
+        for lane in previous.get("lanes", []):
+            if lane["status"] == "running":
+                finish(lane, False, "Bağlantı kesildi")
         finish(previous, False, "Servis yeniden başladı. Süreç sonucu bilinmiyor.")
 
 
@@ -65,6 +72,22 @@ async def local(req: Request, call_next):
     res.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
     res.headers["Cache-Control"] = "no-store"
     return res
+
+
+@app.get("/history")
+async def history():
+    return [dict(id=r["id"], task=r["task"], start=r["start"], end=r.get("end"), status=r["status"],
+                 agents=[{k:a.get(k) for k in ("role","start","end","status")} for a in r.get("lanes", [r])])
+            for (raw,) in db.execute("SELECT data FROM runs ORDER BY id DESC")
+            for r in [json.loads(raw)]]
+
+
+@app.get("/history/{run_id}")
+async def historical_run(run_id: int):
+    row = db.execute("SELECT data FROM runs WHERE id=?", (run_id,)).fetchone()
+    if not row:
+        raise HTTPException(404)
+    return json.loads(row[0])
 
 
 @app.get("/events")
@@ -101,7 +124,7 @@ def ingest(run, obj):
                 emit(run, "tool" if code == 0 else "warn", f"Komut sona erdi · çıkış {code}")
         elif item.get("type") == "agent_message" and typ == "item.completed":
             run["result"] = clean(item.get("text", ""))
-            emit(run, "agent", run["result"][:220])
+            emit(run, "agent", "İş bölümü hazırlanıyor" if run.get("lane") == "lead" else run["result"][:220])
     elif typ == "turn.completed":
         run["usage"] = obj.get("usage") or {}
         run["complete"] = True
@@ -115,10 +138,18 @@ def ingest(run, obj):
 
 async def execute(run):
     proc = None
+    planner = run.get("lane") == "lead"
     prompt = ("You are a single read-only Fleet delegate. Do not delegate, use memory, "
               "change files, use network or read secrets. Inspect only project source files "
               "in current folder. Use short shell commands. Answer in Turkish in 2-4 short "
               "plain text bullets with filenames and findings, no markdown formatting. Task: " + run["task"])
+    if planner:
+        prompt = ("Plan only. Do not use tools or delegate directly. Split this read-only "
+                  "AvenoxFleet project review into exactly two independent, complementary "
+                  "inspections for two Codex agents. Available sources server.py, main.tsx, "
+                  "style.css, README.md, KULLANIM.md. Return Turkish JSON. Give each a "
+                  "short role (max 22 chars), a specific task with file scope and acceptance "
+                  "criterion, and one short shared reason for the split. No writes. Goal: " + run["task"])
     try:
         cli = shutil.which("codex.exe") or shutil.which("codex")
         if not cli:
@@ -126,7 +157,8 @@ async def execute(run):
         proc = await asyncio.create_subprocess_exec(
             cli, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
             "--color", "never", "--json", "-C", str(ROOT), "-m", MODEL,
-            "-c", "model_reasoning_effort=medium", "-", cwd=ROOT,
+            "-c", "model_reasoning_effort=medium",
+            *(["--output-schema", str(ROOT / "plan.json")] if planner else []), "-", cwd=ROOT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=8*1024*1024)
         proc.stdin.write(prompt.encode())
@@ -145,7 +177,16 @@ async def execute(run):
                 ingest(run, event)
             code = await proc.wait()
         ok = code == 0 and run.get("complete") and run["result"] and not run.get("failed")
-        finish(run, ok, "Çalışma tamamlandı" if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
+        if ok and planner:
+            plan = json.loads(run["result"])
+            for field in ("reason", "role1", "role2", "task1", "task2"):
+                if not isinstance(plan.get(field), str) or not plan[field].strip():
+                    raise ValueError("Eksik iş bölümü")
+            if plan["task1"].strip() == plan["task2"].strip():
+                raise ValueError("Görevler ayrıştırılamadı")
+            run["plan"] = plan
+            run["result"] = plan["reason"]
+        finish(run, ok, ("Plan hazır · " + run["result"] if planner else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
     except (Exception, asyncio.CancelledError) as exc:
         if proc and proc.returncode is None:
             proc.kill()
@@ -153,8 +194,34 @@ async def execute(run):
         finish(run, False, f"Çalışma kesildi · {type(exc).__name__} {exc}")
 
 
+def new_lane(root, lane, role, task):
+    agent = dict(id=root["id"], lane=lane, role=role, task=task,
+                 start=int(time.time()*1000), status="running", commands=[], result="")
+    root["lanes"].append(agent)
+    emit(agent, "assign", f"{role} · {task}")
+    return agent
+
+
+async def fleet(root):
+    try:
+        lead = new_lane(root, "lead", "Ana ajan", root["task"])
+        await execute(lead)
+        if lead["status"] != "done":
+            finish(root, False, "Plan alınamadı. Alt ajanlar başlatılmadı.")
+            return
+        plan = lead["plan"]
+        children = [new_lane(root, str(i), plan[f"role{i}"], plan[f"task{i}"]) for i in (1, 2)]
+        await asyncio.gather(*(execute(a) for a in children))
+        ok = all(a["status"] == "done" for a in children)
+        root["result"] = "\n\n".join(a["role"] + "\n" + a["result"] for a in children if a["status"] == "done")
+        finish(root, ok, "İki rapor alındı" if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
+    except (Exception, asyncio.CancelledError) as exc:
+        finish(root, False, f"Dağıtım kesildi · {type(exc).__name__}")
+
+
 class Task(BaseModel):
     task: str = Field(min_length=3, max_length=900)
+    parallel: bool = False
 
 
 @app.post("/runs")
@@ -168,8 +235,10 @@ async def start(payload: Task):
                status="running", start=int(time.time()*1000), events=[], commands=[], result="")
     runs.insert(0, run)
     del runs[20:]
+    if payload.parallel:
+        run["lanes"] = []
     emit(run, "system", "codex exec · salt okunur · AvenoxFleet")
-    worker = asyncio.create_task(execute(run))
+    worker = asyncio.create_task(fleet(run) if payload.parallel else execute(run))
     return {"id": run["id"]}
 
 

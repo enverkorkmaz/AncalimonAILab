@@ -23,6 +23,8 @@ import {
   Radio,
 } from "lucide-react";
 import "./style.css";
+import "./fleet.css";
+import { Team, Chart, Archive, agentsAt } from "./Fleet";
 
 type Run = {
   id: number;
@@ -31,7 +33,9 @@ type Run = {
   end?: number;
   status: string;
   thread?: string;
-  events: [number, string, string][];
+  lanes?: any[];
+  replaying?: boolean;
+  events: [number, string, string, string?][];
   commands: { command: string; code: number }[];
   result: string;
   usage?: { output_tokens: number };
@@ -42,6 +46,7 @@ const states = { running: "Çalışıyor", done: "Tamamlandı", error: "Hata" };
 const time = (v: number) => new Date(v).toLocaleTimeString("tr-TR");
 const id = (n: number) => "#" + String(n).padStart(3, "0");
 const names = {
+  assign: "Atama",
   system: "Sistem",
   agent: "Ajan",
   tool: "Komut",
@@ -122,24 +127,51 @@ function App() {
     [compact, toggle] = useState(false);
   const log = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const source = data.runs.find((r) => r.id === chosen) || data.runs[0];
+  const [parallel, mode] = useState(true),
+    [filter, choose] = useState(""),
+    [detail, inspect] = useState("lead"),
+    [past, cache] = useState<Run>(),
+    [paused, pause] = useState(false);
+  const source =
+    data.runs.find((r) => r.id === chosen) ||
+    (past?.id === chosen ? past : data.runs[0]);
+  function show(a) {
+    if (a) {
+      inspect(a.lane);
+      open("detail");
+    }
+  }
+  const queue = useRef<any[]>([]);
+  async function pick(r, rest = []) {
+    queue.current = rest;
+    const record =
+      data.runs.find((v) => v.id === r.id) ||
+      (await fetch("/history/" + r.id).then((v) => v.json()));
+    cache(record);
+    select(r.id);
+    choose("");
+    pause(false);
+    open("");
+    play(r.end ? { id: r.id, step: 1 } : null);
+  }
   const [replay, play] = useState<{ id: number; step: number } | null>(null);
   const playing = !!replay && replay.id === source?.id;
   useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(
-      () =>
-        play(
-          replay.step >= source.events.length
-            ? null
-            : { ...replay, step: replay.step + 1 },
-        ),
-      850,
-    );
+    if (!playing || paused) return;
+    const timer = setTimeout(() => {
+      if (replay.step < source.events.length)
+        play({ ...replay, step: replay.step + 1 });
+      else if (queue.current.length) {
+        const [next, ...rest] = queue.current;
+        pick(next, rest);
+      } else play(null);
+    }, 850);
     return () => clearTimeout(timer);
-  }, [playing, replay]);
+  }, [playing, replay, paused]);
   useEffect(() => {
-    play(null);
+    choose("");
+    pause(false);
+    if (!playing) queue.current = [];
   }, [source?.id]);
   const visible = playing ? source.events.slice(0, replay.step) : [];
   const count = visible.filter((e) =>
@@ -149,6 +181,7 @@ function App() {
     ? {
         ...source,
         events: visible,
+        replaying: true,
         status: "running",
         end: visible.at(-1)[0],
         commands: source.commands.slice(0, count),
@@ -156,6 +189,11 @@ function App() {
         result: "",
       }
     : source;
+  const agents = run ? agentsAt(run) : [];
+  const selected = agents.find((a) => a.lane === detail);
+  const events = run?.events.filter(
+    (e) => !filter || (e[3] || "fleet") === filter,
+  );
   const active = run?.status === "running",
     busy = pending || data.runs[0]?.status === "running";
   const status = playing ? "Tekrar" : run ? states[run.status] : "Hazır";
@@ -182,7 +220,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [run]);
+  }, [run, filter]);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
@@ -194,7 +232,7 @@ function App() {
       const res = await fetch("/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Fleet": data.key },
-        body: JSON.stringify({ task }),
+        body: JSON.stringify({ task, parallel }),
       });
       if (!res.ok)
         throw Error(
@@ -237,7 +275,9 @@ function App() {
             ? "Çalıştırılan komutlar"
             : modal === "input"
               ? "Görev tanımı"
-              : "Ajan raporu";
+              : modal === "detail"
+                ? "Görev ve komutlar"
+                : "Ajan raporu";
   return (
     <div className={"app " + (compact ? "compact" : "")}>
       <aside>
@@ -258,7 +298,7 @@ function App() {
           </button>
           <button className="nav" onClick={() => open("agent")}>
             <Cpu />
-            Ajan <span>01</span>
+            Ajanlar <span>{agents.length}</span>
           </button>
           <button className="nav" onClick={() => open("history")}>
             <History />
@@ -271,7 +311,7 @@ function App() {
         </section>
         <div className="foot">
           <ShieldCheck />
-          Salt okunur<span>v0.1</span>
+          Salt okunur<span>v0.2</span>
         </div>
       </aside>
       <main>
@@ -320,123 +360,177 @@ function App() {
               {status}
             </div>
           </div>
-          <div className="layout">
-            <div className="canvas panel">
-              <div className="cap">
-                <Workflow />
-                Akış haritası
-                <div className="push" />
-                <span>01 ajan</span>
+          {run?.lanes ? (
+            <Team
+              run={run}
+              Robot={Robot}
+              filter={filter}
+              choose={choose}
+              show={show}
+            />
+          ) : (
+            <div className="layout">
+              <div className="canvas panel">
+                <div className="cap">
+                  <Workflow />
+                  Akış haritası
+                  <div className="push" />
+                  <span>01 ajan</span>
+                </div>
+                <div className={"graph " + (active ? "live" : "")}>
+                  <button className="node" onClick={() => open("input")}>
+                    <div className="tile">
+                      <Layers3 />
+                    </div>
+                    Görev<small>{run ? id(run.id) : "Bekliyor"}</small>
+                  </button>
+                  <div className="wire" />
+                  <button className="bot" onClick={() => open("agent")}>
+                    <div className="halo">
+                      <Robot />
+                    </div>
+                    <b>Codex · 01</b>
+                    <small>{data.model || "Codex CLI"}</small>
+                  </button>
+                  <div className="wire" />
+                  <button className="node" onClick={() => open("output")}>
+                    <div className="tile green">
+                      <FileText />
+                    </div>
+                    Rapor
+                    <small>
+                      {!active && run?.result ? "Hazır" : "Bekliyor"}
+                    </small>
+                  </button>
+                </div>
+                <button
+                  className="prompt"
+                  onClick={() => open(run ? "input" : "task")}
+                >
+                  <Command />
+                  <span>{run?.task || "İlk inceleme görevini başlat"}</span>
+                  <ArrowUpRight />
+                </button>
               </div>
-              <div className={"graph " + (active ? "live" : "")}>
-                <button className="node" onClick={() => open("input")}>
-                  <div className="tile">
-                    <Layers3 />
-                  </div>
-                  Görev<small>{run ? id(run.id) : "Bekliyor"}</small>
-                </button>
-                <div className="wire" />
-                <button className="bot" onClick={() => open("agent")}>
-                  <div className="halo">
-                    <Robot />
-                  </div>
-                  <b>Codex · 01</b>
-                  <small>{data.model || "Codex CLI"}</small>
-                </button>
-                <div className="wire" />
-                <button className="node" onClick={() => open("output")}>
-                  <div className="tile green">
-                    <FileText />
-                  </div>
-                  Rapor
-                  <small>{!active && run?.result ? "Hazır" : "Bekliyor"}</small>
+              <div className="outputs panel">
+                <div className="cap">
+                  <Box />
+                  Çıktılar
+                  <div className="push" />
+                  <span>{bullets.length} bulgu</span>
+                </div>
+                <div className="cards">
+                  {bullets.length ? (
+                    bullets.map((v, i) => (
+                      <button
+                        key={i}
+                        onClick={() => open("output")}
+                        className="card"
+                      >
+                        <div className={"mini m" + (i % 3)}>
+                          {i % 3 === 0 ? (
+                            <Network />
+                          ) : i % 3 === 1 ? (
+                            <Terminal />
+                          ) : (
+                            <FileText />
+                          )}
+                          <small>0{i + 1}</small>
+                        </div>
+                        <div>{v}</div>
+                        <ArrowUpRight />
+                      </button>
+                    ))
+                  ) : (
+                    <div className="empty">
+                      <FileText />
+                      {active
+                        ? "Ajan inceliyor…"
+                        : run
+                          ? "Rapor alınamadı"
+                          : "Rapor burada görünecek"}
+                    </div>
+                  )}
+                </div>
+                <button className="commands" onClick={() => open("cmd")}>
+                  <Terminal />
+                  {run?.commands.length || 0} komut
+                  <ChevronRight />
                 </button>
               </div>
+            </div>
+          )}
+          {source && source.status !== "running" && (
+            <div className="scrub">
               <button
-                className="prompt"
-                onClick={() => open(run ? "input" : "task")}
+                onClick={() => {
+                  if (playing) pause(!paused);
+                  else {
+                    pause(false);
+                    play({ id: source.id, step: 1 });
+                  }
+                }}
               >
-                <Command />
-                <span>{run?.task || "İlk inceleme görevini başlat"}</span>
-                <ArrowUpRight />
+                <Play />
+                {playing ? (paused ? "Sürdür" : "Duraklat") : "Tekrar oynat"}
               </button>
+              <input
+                type="range"
+                aria-label="Olay zamanı"
+                min={1}
+                max={source.events.length}
+                value={playing ? replay.step : source.events.length}
+                onChange={(e) => {
+                  pause(true);
+                  play({ id: source.id, step: +e.target.value });
+                }}
+              />
+              <small>
+                {time(run.end)} · {run.events.length}/{source.events.length}
+              </small>
+              {playing && (
+                <button
+                  onClick={() => {
+                    queue.current = [];
+                    play(null);
+                  }}
+                >
+                  Bitir
+                </button>
+              )}
             </div>
-            <div className="outputs panel">
-              <div className="cap">
-                <Box />
-                Çıktılar
-                <div className="push" />
-                <span>{bullets.length} bulgu</span>
-              </div>
-              <div className="cards">
-                {bullets.length ? (
-                  bullets.map((v, i) => (
-                    <button
-                      key={i}
-                      onClick={() => open("output")}
-                      className="card"
-                    >
-                      <div className={"mini m" + (i % 3)}>
-                        {i % 3 === 0 ? (
-                          <Network />
-                        ) : i % 3 === 1 ? (
-                          <Terminal />
-                        ) : (
-                          <FileText />
-                        )}
-                        <small>0{i + 1}</small>
-                      </div>
-                      <div>{v}</div>
-                      <ArrowUpRight />
-                    </button>
-                  ))
-                ) : (
-                  <div className="empty">
-                    <FileText />
-                    {active
-                      ? "Ajan inceliyor…"
-                      : run
-                        ? "Rapor alınamadı"
-                        : "Rapor burada görünecek"}
-                  </div>
-                )}
-              </div>
-              <button className="commands" onClick={() => open("cmd")}>
-                <Terminal />
-                {run?.commands.length || 0} komut
-                <ChevronRight />
-              </button>
-            </div>
-          </div>
+          )}
+          {run && <Chart run={run} now={now} filter={filter} choose={choose} />}
           <div className="panel terminal">
             <div className="cap">
               <Terminal />
               Olay günlüğü
               <div className="push" />
-              {source && source.status !== "running" && (
-                <button
-                  className="replay"
-                  onClick={() =>
-                    play(playing ? null : { id: source.id, step: 1 })
-                  }
-                >
-                  <Play />
-                  {playing ? "Durdur" : "Tekrar oynat"}
-                </button>
-              )}
               {active && !playing && (
                 <span>
                   <Radio /> Canlı
                 </span>
               )}
-              <span>{run?.events.length || 0} olay</span>
+              <span>{events?.length || 0} olay</span>
             </div>
             <div className="log" ref={log}>
-              {run?.events.map(([ts, k, v], i) => (
+              {events?.map(([ts, k, v, lane], i) => (
                 <div className="line" key={i}>
                   <time>{time(ts)}</time>
                   <strong className={k}>{names[k]}</strong>
-                  <div>{v}</div>
+                  <div>
+                    {run.lanes && (
+                      <b className="who">
+                        {lane === "lead"
+                          ? "Ana ajan"
+                          : lane === "fleet"
+                            ? "Fleet"
+                            : "Ajan 0" + lane}{" "}
+                        ·{" "}
+                      </b>
+                    )}
+                    {v}
+                  </div>
                 </div>
               )) || "Görev başlatıldığında CLI olayları burada görünecek."}
             </div>
@@ -462,10 +556,18 @@ function App() {
                   onChange={(e) => edit(e.target.value)}
                 />
               </label>
+              <label className="choice">
+                <input
+                  type="checkbox"
+                  checked={parallel}
+                  onChange={(e) => mode(e.target.checked)}
+                />{" "}
+                Ana ajan + 2 paralel ajan
+              </label>
               <p>AvenoxFleet · {data.model} · Salt okunur</p>
               <p>
-                Gerçek Codex oturumu başlatılır ve hesabının kullanım kotasından
-                düşer.
+                {parallel ? "3" : "1"} gerçek Codex oturumu başlatılır ve
+                hesabının kullanım kotasından düşer.
               </p>
               {error && <p role="alert">{error}</p>}
               <button
@@ -474,15 +576,37 @@ function App() {
                 onClick={start}
               >
                 <Play />
-                Ajanı başlat
+                {parallel ? "Ekibi başlat" : "Ajanı başlat"}
               </button>
             </>
           ) : modal === "history" ? (
-            history.length ? (
-              history
+            <Archive pick={pick} revision={data.runs[0]?.events.length} />
+          ) : modal === "detail" ? (
+            selected ? (
+              <>
+                <h2>{selected.role}</h2>
+                {selected.task}
+                <p>
+                  {states[selected.status]} · {selected.thread || "—"}
+                </p>
+                {selected.status === "done"
+                  ? selected.result
+                  : selected.latest?.[2]}
+                {selected.commands.map((c, i) => (
+                  <pre key={i}>
+                    Çıkış {c.code} · {c.command}
+                  </pre>
+                ))}
+              </>
             ) : (
-              "Henüz görev yok"
+              "Görev atanmadı"
             )
+          ) : modal === "agent" && run?.lanes ? (
+            agents.map((a) => (
+              <button className="nav" key={a.lane} onClick={() => show(a)}>
+                {a.role} · {states[a.status]} →
+              </button>
+            ))
           ) : modal === "agent" ? (
             <>
               <Robot />
