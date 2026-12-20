@@ -7,22 +7,34 @@
     "verified": {
       "type": "boolean"
     },
-    "first": {
-      "type": "string"
-    },
-    "second": {
-      "type": "string"
-    },
     "lesson": {
       "type": "string"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
     "session",
     "verified",
-    "first",
-    "second",
-    "lesson"
+    "lesson",
+    "changes"
   ],
   "additionalProperties": false
 }

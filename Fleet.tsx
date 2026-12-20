@@ -12,7 +12,13 @@ import {
 const stamp = (v: number) => new Date(v).toLocaleTimeString("tr-TR");
 const date = (v: number) => new Date(v).toLocaleDateString("tr-TR");
 const colors = ["#ff8a59", "#ab96ff", "#51debb"];
-const status = { running: "Çalışıyor", done: "Tamamlandı", error: "Hata" };
+const color = (i: number) => colors[i] ?? `hsl(${(i * 137.508) % 360} 78% 72%)`;
+const status = {
+  queued: "Sırada",
+  running: "Çalışıyor",
+  done: "Tamamlandı",
+  error: "Hata",
+};
 const short = (s: string) =>
   s
     ?.split(/ -Command /)
@@ -20,6 +26,7 @@ const short = (s: string) =>
     ?.replace(/^[“"']/, "");
 export function agentsAt(run) {
   if (!run.lanes) return [{ ...run, role: "Codex · 01", lane: "fleet" }];
+  if (!run.replaying) return run.lanes;
   return run.lanes
     .filter((a) => a.start <= run.end || !run.end)
     .map((a) => {
@@ -27,12 +34,17 @@ export function agentsAt(run) {
       const closed = ev.some(
         (e) => e[1] === "done" || (e[1] === "error" && e[0] === a.end),
       );
-      if (!run.replaying) return a;
       return {
         ...a,
         latest: ev.at(-1),
         end: closed ? a.end : null,
-        status: closed ? a.status : "running",
+        status: closed
+          ? a.status
+          : a.lane !== "lead" &&
+              ev.length &&
+              ev.every((e) => ["assign", "edit"].includes(e[1]))
+            ? "queued"
+            : "running",
         result: closed ? a.result : "",
         commands: a.commands.slice(
           0,
@@ -43,26 +55,25 @@ export function agentsAt(run) {
 }
 export function Team({ run, Robot, filter, choose, show }) {
   const agents = agentsAt(run),
-    lead = agents[0];
+    lead = agents[0],
+    children = agents.slice(1);
   const now = run.end ?? Date.now();
   function card(a, i) {
     return (
       <button
-        key={i}
+        key={a.lane}
         className={"branch " + (filter === a?.lane ? "picked" : "")}
-        style={{ "--accent": colors[i] } as React.CSSProperties}
-        disabled={!a}
+        style={{ "--accent": color(i) } as React.CSSProperties}
+        title={a.task}
         onClick={() => choose(filter === a.lane ? "" : a.lane)}
       >
         <div>
-          <Bot /> {a?.role || "Ajan 0" + i}
+          <Bot /> {a.role}
           <i className={a?.status} />
         </div>
-        <span>{a?.task || "Ana ajandan görev bekleniyor"}</span>
+        <span>{a.task}</span>
         <small>
-          {a
-            ? status[a.status] + " · " + a.commands.length + " komut"
-            : "Sırada"}
+          {status[a.status]} · {a.commands.length} komut
         </small>
       </button>
     );
@@ -75,7 +86,8 @@ export function Team({ run, Robot, filter, choose, show }) {
           Görev dağılımı
           <div className="push" />
           <span>
-            {agents.filter((a) => a.status === "running").length} aktif
+            {agents.filter((a) => a.status === "running").length} aktif ·{" "}
+            {children.length} alt ajan
           </span>
         </div>
         <div className="tree">
@@ -95,32 +107,16 @@ export function Team({ run, Robot, filter, choose, show }) {
                   : "Planlıyor"}
             </small>
           </button>
-          <svg
-            className="fork"
-            viewBox="0 0 100 200"
-            preserveAspectRatio="none"
-          >
-            {[1, 2].map((i) => (
-              <path
-                key={i}
-                d={
-                  "M0 100 C60 100 35 " +
-                  (i === 1 ? 50 : 150) +
-                  " 100 " +
-                  (i === 1 ? 50 : 150)
-                }
-                fill="none"
-                stroke={colors[i]}
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-                strokeDasharray="5 4"
-                className={agents[i]?.status === "running" ? "moving" : ""}
-              />
-            ))}
-          </svg>
           <div className="branches">
-            {card(agents[1], 1)}
-            {card(agents[2], 2)}
+            {children.length ? (
+              children.map((a, i) => card(a, i + 1))
+            ) : (
+              <small>
+                {lead?.status === "error"
+                  ? "Görev dağıtılamadı"
+                  : "Görev dağılımı bekleniyor"}
+              </small>
+            )}
           </div>
         </div>
         <button className="prompt" onClick={() => show(lead)}>
@@ -137,7 +133,7 @@ export function Team({ run, Robot, filter, choose, show }) {
         <div className="feed">
           {agents.map((a, i) => (
             <button key={a.lane} onClick={() => show(a)}>
-              <b style={{ color: colors[i] }}>{a.role}</b>
+              <b style={{ color: color(i) }}>{a.role}</b>
               <ArrowUpRight />
               <span>
                 {a.status === "done"
@@ -145,7 +141,8 @@ export function Team({ run, Robot, filter, choose, show }) {
                   : short(a.latest?.[2]) || a.task}
               </span>
               <small>
-                {stamp(a.start)} – {a.end ? stamp(a.end) : "şimdi"}{" · "}
+                {stamp(a.start)} – {a.end ? stamp(a.end) : "şimdi"}
+                {" · "}
                 {Math.max(0, Math.floor(((a.end ?? now) - a.start) / 1000))} sn
               </small>
             </button>
@@ -159,17 +156,18 @@ export function Chart({ run, now, filter, choose }) {
   const agents = agentsAt(run),
     end = Math.floor((run.end || now) / 1000),
     start = end - 59;
-  const series = agents.map((a) =>
-    Array.from(
-      { length: 60 },
-      (_, i) =>
-        run.events.filter(
-          (e) =>
-            (e[3] || "fleet") === a.lane &&
-            Math.floor(e[0] / 1000) === start + i,
-        ).length,
-    ),
+  const series: number[][] = agents.map(() => Array(60).fill(0));
+  const starts = new Map<string, number>();
+  const byLane = new Map<string, number[]>(
+    agents.map((a, i) => [a.lane, series[i]]),
   );
+  for (const [time, kind, , lane] of run.events) {
+    if (kind === "start") starts.set(lane, time);
+    const values = byLane.get(lane || "fleet");
+    const bucket = Math.floor(time / 1000) - start;
+    if (values && bucket >= 0 && bucket < 60) values[bucket]++;
+  }
+  const height = Math.max(102, 84 + 6 * agents.length);
   const max = Math.max(2, ...series.flat());
   const [point, hover] = useState<number | null>(null);
   return (
@@ -192,7 +190,7 @@ export function Chart({ run, now, filter, choose }) {
             aria-pressed={filter === a.lane}
             onClick={() => choose(filter === a.lane ? "" : a.lane)}
           >
-            <i style={{ background: colors[i] }} />
+            <i style={{ background: color(i) }} />
             {a.role} ·{" "}
             {point === null
               ? series[i].reduce((x, y) => x + y, 0)
@@ -202,6 +200,7 @@ export function Chart({ run, now, filter, choose }) {
       </div>
       <div
         className="plot"
+        style={{ height }}
         onPointerLeave={() => hover(null)}
         onPointerMove={(e) => {
           const b = e.currentTarget.getBoundingClientRect();
@@ -214,11 +213,17 @@ export function Chart({ run, now, filter, choose }) {
         }}
       >
         <small>{max}</small>
-        <svg viewBox="0 0 590 100" preserveAspectRatio="none">
+        <svg viewBox={"0 0 590 " + height} preserveAspectRatio="none">
           {series.map((values, i) => {
             const a = agents[i];
-            const left = Math.max(0, (a.start / 1000 - start) * 10),
-              right = Math.min(590, ((a.end || now) / 1000 - start) * 10);
+            const left = Math.max(
+                0,
+                ((starts.get(a.lane) ?? a.start) / 1000 - start) * 10,
+              ),
+              right = Math.min(
+                590,
+                ((a.end || run.end || now) / 1000 - start) * 10,
+              );
             return (
               <g
                 key={i}
@@ -229,16 +234,16 @@ export function Chart({ run, now, filter, choose }) {
                     .map((v, j) => j * 10 + "," + (78 - (74 * v) / max))
                     .join(" ")}
                   fill="none"
-                  stroke={colors[i]}
+                  stroke={color(i)}
                   strokeWidth="2"
                   vectorEffect="non-scaling-stroke"
                 />
                 <rect
                   x={left}
                   y={84 + 6 * i}
-                  width={Math.max(0, right - left)}
+                  width={a.status === "queued" ? 0 : Math.max(0, right - left)}
                   height="4"
-                  fill={colors[i]}
+                  fill={color(i)}
                   rx="2"
                 />
               </g>
@@ -246,7 +251,7 @@ export function Chart({ run, now, filter, choose }) {
           })}
           {point !== null && (
             <path
-              d={"M" + point * 10 + " 0v100"}
+              d={"M" + point * 10 + " 0v" + height}
               stroke="#afbacd"
               vectorEffect="non-scaling-stroke"
             />
@@ -323,7 +328,7 @@ export function Archive({ pick, revision }) {
                 <div className="track">
                   <div
                     style={{
-                      background: colors[i],
+                      background: color(i),
                       marginLeft: (100 * (a.start - r.start)) / width + "%",
                       width: (100 * ((a.end || end) - a.start)) / width + "%",
                     }}

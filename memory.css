@@ -37,10 +37,10 @@
 .evidence strong {
   color: #ff956a;
 }
-.evidence > div:nth-child(2) strong {
+.evidence > div:nth-child(3n + 2) strong {
   color: #bfaaff;
 }
-.evidence > div:nth-child(3) strong {
+.evidence > div:nth-child(3n) strong {
   color: #5de3bf;
 }
 .evidence small {

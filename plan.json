@@ -2,11 +2,42 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "reason": {"type": "string"},
-    "role1": {"type": "string"},
-    "task1": {"type": "string"},
-    "role2": {"type": "string"},
-    "task2": {"type": "string"}
+    "reason": {
+      "type": "string"
+    },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "role",
+          "task",
+          "effort"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 20
+    }
   },
-  "required": ["reason", "role1", "task1", "role2", "task2"]
+  "required": [
+    "reason",
+    "lanes"
+  ]
 }

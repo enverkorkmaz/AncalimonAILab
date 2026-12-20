@@ -1,7 +1,7 @@
 .tree {
   flex: 1;
   display: grid;
-  grid-template-columns: 27% 12% 61%;
+  grid-template-columns: 27% minmax(0, 1fr);
   align-items: center;
   padding: 10px 5%;
   min-height: 0;
@@ -10,13 +10,40 @@
   height: 100px;
   width: 100px;
 }
-.fork {
-  width: 100%;
-  height: 100%;
+.tree {
+  grid-template-rows: minmax(0, 1fr);
+}
+.tree .bot {
+  min-width: 0;
+  max-width: 100%;
+}
+.branch {
+  position: relative;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.branch::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 12%;
+  border-top: 2px dotted var(--accent);
+}
+.branch:has(.running)::before {
+  border-top-style: solid;
+}
+.feed b,
+.legend button {
+  overflow-wrap: anywhere;
 }
 .branches {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-auto-rows: max-content;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0 4px 0 14%;
+  align-self: center;
   gap: 12px;
   min-width: 0;
 }
@@ -202,11 +229,14 @@ input[type="range"] {
 }
 @media (max-width: 780px) {
   .team .canvas {
-    height: auto;
+    height: 430px;
   }
   .tree {
     padding: 15px;
-    grid-template-columns: 26% 8% 66%;
+    grid-template-columns: 26% minmax(0, 1fr);
+  }
+  .branches {
+    padding-left: 11%;
   }
   .tree .halo {
     height: 70px;

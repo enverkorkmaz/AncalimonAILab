@@ -1,6 +1,6 @@
-# AncalimonAgentPanel
+# AncalimonFleet v0.5
 
-Windows üzerinde Codex CLI görevlerini yöneten yerel panel. Ana ajan iki görev tanımlar. Ajanların komutları, dosya değişiklikleri, test sonuçları ve çalışma süreleri canlı olarak izlenir. Geçmiş çalışmalar yerel SQLite kaydından oynatılabilir.
+Windows üzerinde Codex CLI görevlerini yöneten yerel panel. Ana ajan kapsama göre bağımsız görevler tanımlar. Ajanların komutları, dosya değişiklikleri, test sonuçları ve çalışma süreleri canlı olarak izlenir. Geçmiş çalışmalar yerel SQLite kaydından oynatılabilir.
 
 ## Başlarken
 
@@ -15,22 +15,28 @@ python server.py
 
 [Paneli aç](http://127.0.0.1:8741) · [Kullanım ve sınırlar](KULLANIM.md)
 
+## Dinamik görev dağılımı
+
+[Avenox Codex Fleet](https://github.com/avenoxai/avenoxskills/blob/33f72d428425638db77a617c72a15bdb22083da5/skills/codex-fleet/SKILL.md) çalışma yöntemini tanımlar. Panel mevcut Codex CLI süreçlerini yönetir. Yeni bir yürütme servisi gerektirmez. CLI her iş için ayrı oturum açar. Planlama ve uygulama gpt-6.2-sol, bağımsız son inceleme gpt-6.3-astra kullanır. Basit taramalarda low, rutin işlerde medium, hassas görevlerde high kullanılır. Fast istenmez.
+
+FLEET_MAX_LANES toplam alt görev üst sınırıdır (1–20, varsayılan 20). Yazma modunda ayrıca beş izinli dosya sınırı vardır. FLEET_CONCURRENCY eşzamanlı süreç tavanıdır (1–20, varsayılan 6). Windows üzerinde işlemci sayısından bir çekirdek ve kullanılabilir RAM’den 2 GiB ayrılır. Kalan her GiB için en çok bir süreç hesaplanır, en az biri başlatılır. Bu değer tahminidir. Hesap kotası otomatik okunmaz. Düşük kotada iki ayarı da azaltın. Süreçler en az iki saniye aralıkla başlar. Dört dakika sessizlik veya on dakika toplam sürede süreç durur. Hata sonrası bekleyen işler başlamaz. Başarısız çalışma alanları inceleme için korunur.
+
 ## Çalışma biçimi
 
 - Tek ajan ve paralel inceleme seçenekleri salt okunur çalışır.
-- Kod yazma seçeneğinde iki ajan aynı başlangıç commit’inden ayrı Git çalışma alanlarına ayrılır. Her biri farklı bir kaynak dosyasına sahiptir. Codex otomatik izin incelemesi açıktır.
-- Python denetleyicisi her ajanın dosya kapsamını doğrular, geçici dalda iki commit’i birleştirir ve test edilen sürümü temiz main dalına alır. Uzak depoya kendiliğinden gönderim yapılmaz.
+- Kod yazma seçeneğinde ajanlar aynı başlangıç commit’inden ayrı Git çalışma alanlarına ayrılır. Her biri farklı bir kaynak dosyasına sahiptir. Codex otomatik izin incelemesi açıktır.
+- Python denetleyicisi her ajanın dosya kapsamını doğrular, geçici dalda her commit’i sırayla test eder ve test edilen sürümü temiz main dalına alır. Uzak depoya kendiliğinden gönderim yapılmaz.
 - Git çalışma alanları bir güvenlik sınırı sağlamaz. Yalnız güvendiğiniz görevleri gönderin. Paneli internete açmayın. İstemler, günlükler ve kod farkları yerel .runtime dizininde kalır. Codex CLI, model erişimi için ağ kullanır.
 
 ## Kontroller
 
 ```powershell
-python -m unittest test_integration test_memory
+python -m unittest discover
 npm run build
 node smoke.cjs
 ```
 
-Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi üç gerçek Codex oturumu kullanır. Varsayılan otomatik hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AvenoxBeyin bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
+Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi planlama ve her dosya için ayrı bir Codex oturumu kullanır. Varsayılan otomatik hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AncalimonBrain bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
 
 ---
 

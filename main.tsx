@@ -46,11 +46,17 @@ type Run = {
 };
 const sample =
   "Panelin canlı olay akışını incele. Verilerin CLI’dan ekrana nasıl ulaştığını üç kısa maddede anlat.";
-const states = { running: "Çalışıyor", done: "Tamamlandı", error: "Hata" };
+const states = {
+  queued: "Sırada",
+  running: "Çalışıyor",
+  done: "Tamamlandı",
+  error: "Hata",
+};
 const time = (v: number) => new Date(v).toLocaleTimeString("tr-TR");
 const id = (n: number) => "#" + String(n).padStart(3, "0");
 const names = {
   assign: "Atama",
+  start: "Başlangıç",
   stage: "Aşama",
   test: "Test",
   edit: "Dosya",
@@ -125,6 +131,8 @@ function App() {
     model: string;
     key: string;
     memory?: Publication[];
+    max_lanes?: number;
+    max_writers?: number;
   }>({
     runs: [],
     model: "",
@@ -212,6 +220,11 @@ function App() {
     ? {
         ...source,
         events: visible,
+        lanes: source.lanes?.filter(
+          (a) =>
+            !source.events.some((e) => e[3] === a.lane && e[1] === "assign") ||
+            visible.some((e) => e[3] === a.lane && e[1] === "assign"),
+        ),
         replaying: true,
         status: "running",
         end: visible.at(-1)[0],
@@ -221,6 +234,9 @@ function App() {
       }
     : source;
   const agents = run ? agentsAt(run) : [];
+  useEffect(() => {
+    if (playing && filter && !agents.some((a) => a.lane === filter)) choose("");
+  }, [playing, filter, agents]);
   const completedCommands = agents.reduce(
     (total, agent) => total + agent.commands.length,
     0,
@@ -328,7 +344,7 @@ function App() {
               d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z"
             />
           </svg>
-          Ancalimon<em>AgentPanel</em>
+          Ancalimon<em>Fleet</em>
         </div>
         <section>
           <small>ÇALIŞMA ALANI</small>
@@ -342,7 +358,7 @@ function App() {
           </button>
           <button className="nav memNav" onClick={() => open("memory")}>
             <Brain />
-            AvenoxBeyin
+            AncalimonBrain
           </button>
           <button className="nav" onClick={() => open("history")}>
             <History />
@@ -356,7 +372,7 @@ function App() {
         <div className="foot">
           <ShieldCheck />
           {run?.write ? "Kod yazma" : "Salt okunur"}
-          <span>v0.4</span>
+          <span>v0.5</span>
         </div>
       </aside>
       <main>
@@ -364,7 +380,7 @@ function App() {
           <button aria-label="Kenar çubuğu" onClick={() => toggle(!compact)}>
             <PanelLeft />
           </button>
-          <FolderGit2 /> AncalimonAgentPanel <ChevronRight />
+          <FolderGit2 /> AncalimonFleet <ChevronRight />
           <span>Canlı panel</span>
           <div className="push" />
           <div className="connection">
@@ -396,7 +412,7 @@ function App() {
             <button
               className="mobile memNav"
               onClick={() => open("memory")}
-              aria-label="AvenoxBeyin"
+              aria-label="AncalimonBrain"
             >
               <Brain />
             </button>
@@ -630,7 +646,7 @@ function App() {
                           ? "Ana ajan"
                           : lane === "fleet"
                             ? "Fleet"
-                            : "Ajan 0" + lane}{" "}
+                            : "Ajan " + String(lane).padStart(2, "0")}{" "}
                         ·{" "}
                       </b>
                     )}
@@ -644,7 +660,7 @@ function App() {
       </main>
       <dialog ref={dialog} onClose={() => open("")}>
         <div className="cap">
-          {modal === "memory" ? "AvenoxBeyin · Panel kayıtları" : title}
+          {modal === "memory" ? "AncalimonBrain · Panel kayıtları" : title}
           <div className="push" />
           <button aria-label="Kapat" onClick={() => open("")}>
             <X />
@@ -667,7 +683,7 @@ function App() {
                   checked={parallel}
                   onChange={(e) => mode(e.target.checked)}
                 />{" "}
-                Ana ajan + 2 paralel ajan
+                Ana ajan + göreve göre ekip
               </label>
               {parallel && (
                 <label className="choice">
@@ -686,27 +702,31 @@ function App() {
                     checked={remember}
                     onChange={(e) => auto(e.target.checked)}
                   />
-                  Doğrulanan katkıları AvenoxBeyin’e kaydet
+                  Doğrulanan katkıları AncalimonBrain’e kaydet
                 </label>
               )}
               {write && parallel ? (
                 <p>
-                  İki farklı kaynak dosyası seçilir. Ajanlar ayrı Git
+                  Her ajana ayrı bir kaynak dosyası verilir. Ajanlar ayrı Git
                   alanlarında otomatik izin incelemesiyle çalışır. Testler
                   geçerse temiz ana dal ilerletilir. GitHub’a otomatik
                   gönderilmez.
                 </p>
               ) : (
-                <p>AncalimonAgentPanel · {data.model} · Salt okunur</p>
+                <p>AncalimonFleet · {data.model} · Salt okunur</p>
               )}
               <p>
                 {parallel
-                  ? write && remember
-                    ? "Son inceleme dahil en fazla 4"
-                    : "3"
-                  : "1"}{" "}
-                gerçek Codex oturumu başlatılır ve hesabının kullanım kotasından
-                düşer.
+                  ? ((write ? data.max_writers : data.max_lanes)
+                      ? "En fazla " +
+                        (write ? data.max_writers : data.max_lanes) +
+                        " alt ajan. "
+                      : "") +
+                    "Planlama ve her alt görev ayrı bir Codex oturumu kullanır." +
+                    (write && remember
+                      ? " Kayıt öncesi inceleme de kota kullanır."
+                      : "")
+                  : "Bir Codex oturumu hesabının kotasından düşer."}
               </p>
               {error && <p role="alert">{error}</p>}
               <button
@@ -736,7 +756,10 @@ function App() {
                 <h2>{selected.role}</h2>
                 {selected.task}
                 <p>
-                  {states[selected.status]} · {selected.thread || "—"}
+                  {[states[selected.status], selected.model, selected.effort]
+                    .filter(Boolean)
+                    .join(" · ")}{" "}
+                  · {selected.thread || "—"}
                 </p>
                 {selected.status === "done"
                   ? selected.result
@@ -761,7 +784,7 @@ function App() {
               <Robot />
               <h2>Codex · 01</h2>
               {data.model} · {status}
-              <p>Salt okunur · AncalimonAgentPanel</p>
+              <p>Salt okunur · AncalimonFleet</p>
               <p>Oturum · {run?.thread || "—"}</p>Çıkış tokenı ·{" "}
               {run?.usage?.output_tokens ?? "—"}
             </>

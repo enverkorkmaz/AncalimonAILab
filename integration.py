@@ -1,4 +1,4 @@
-"""Git operations for two independent writers and one tested integration branch."""
+"""Git operations for independent writers and one tested integration branch."""
 import asyncio
 import os
 import secrets
@@ -30,9 +30,9 @@ async def git(folder, *args):
 
 
 def scopes(plan):
-    paths = [plan["file1"], plan["file2"]]
-    if len(set(paths)) != 2 or not set(paths) <= ALLOWED:
-        raise ValueError("Ayrı ve izinli iki kaynak dosyası gerekli")
+    paths = [item["file"] for item in plan["lanes"]]
+    if not paths or len(set(paths)) != len(paths) or not set(paths) <= ALLOWED:
+        raise ValueError("Her ajan ayrı ve izinli bir dosya almalı")
     return paths
 
 
@@ -54,14 +54,15 @@ class Integration:
             raise RuntimeError("Çalışma ağacı değişti. Yerel değişiklikler korundu.")
         return await git(ROOT, "rev-parse", "HEAD")
 
-    async def prepare(self):
+    async def prepare(self, count):
         self.base = await self.clean_base()
         self.run.update(base=self.base, branch=self.branch)
         self.log("stage", "Hazırlık · " + self.base[:9])
         self.folder.mkdir(parents=True)
         await git(ROOT, "worktree", "add", "-b", self.branch, str(self.target), self.base)
         await self.test(self.target, "Temel sürüm")
-        for i in ("1", "2"):
+        for n in range(1, count + 1):
+            i = str(n)
             await git(ROOT, "worktree", "add", "--detach", str(self.folder / i), self.base)
 
     async def collect(self, agent, path):
@@ -98,13 +99,16 @@ class Integration:
 
     async def merge(self, commits):
         self.log("stage", "Birleştirme · " + self.branch)
-        await git(self.target, "cherry-pick", *commits)
-        tested = await git(self.target, "rev-parse", "HEAD")
-        self.run["candidate"] = tested
-        self.log("stage", "Test · " + tested[:9])
-        await self.test(self.target, "Birleşik sürüm")
-        if await git(self.target, "status", "--porcelain"):
-            raise RuntimeError("Test sırasında birleşik çalışma alanı değişti")
+        for i, commit in enumerate(commits, 1):
+            await git(self.target, "cherry-pick", commit)
+            tested = await git(self.target, "rev-parse", "HEAD")
+            final = i == len(commits)
+            if final:
+                self.run["candidate"] = tested
+            self.log("stage", "Test · " + tested[:9])
+            await self.test(self.target, "Birleşik sürüm" if final else f"Ara sürüm {i}")
+            if await git(self.target, "status", "--porcelain"):
+                raise RuntimeError("Test sırasında birleşik çalışma alanı değişti")
         if await self.clean_base() != self.base:
             raise RuntimeError("Ana dal ilerledi. Test edilen dal korundu.")
         await git(ROOT, "merge", "--ff-only", tested)
@@ -112,8 +116,8 @@ class Integration:
             raise RuntimeError("Ana dal sürümü doğrulanamadı")
         self.run["merged"] = tested
         self.log("stage", "Ana dala alındı · " + tested[:9])
-        for folder in (self.folder / "1", self.folder / "2", self.target):
+        for folder in [*(self.folder / str(i) for i in range(1, len(commits)+1)), self.target]:
             try:
                 await git(ROOT, "worktree", "remove", str(folder))
-            except RuntimeError:
+            except (RuntimeError, TimeoutError, OSError):
                 self.log("warn", "Çalışma alanı korundu · " + folder.name)

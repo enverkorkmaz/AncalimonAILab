@@ -12,7 +12,10 @@ class MemoryTests(unittest.IsolatedAsyncioTestCase):
         self.record = {}
         self.proofs = [{"file": "main.tsx", "revision": "b"*40},
                        {"file": "Fleet.tsx", "revision": "a"*40}]
-        self.answer = dict(first="Sayaç", second="Süre", lesson="Olay zamanı",
+        for a, proof in zip(self.run["lanes"][1:], self.proofs):
+            a.update(file=proof["file"], task="Görev " + a["lane"])
+        self.answer = dict(changes=[dict(file=p["file"], summary="Sayaç") for p in self.proofs],
+                           lesson="Olay zamanı",
                            verified=True, session="a"*24, thread="real-thread-fixture")
 
     def test_gate(self):
@@ -20,6 +23,63 @@ class MemoryTests(unittest.IsolatedAsyncioTestCase):
         for change in (dict(write=False), dict(status="error"), dict(candidate="0"*40),
                        dict(events=[]), dict(merged=None)):
             self.assertFalse(memory.eligible({**self.run, **change}))
+
+    def test_plan_and_legacy(self):
+        lead, first, second = self.run["lanes"]
+        lead["plan"] = {k + a["lane"]: a[k] for a in (first, second)
+                        for k in ("file", "role", "task")}
+        self.assertTrue(memory.eligible(self.run))
+        lead["plan"] = {"lanes": [first.copy(), second.copy()]}
+        self.assertTrue(memory.eligible(self.run))
+        second["task"] = "Değişik"
+        self.assertFalse(memory.eligible(self.run))
+        self.run["lanes"].pop()
+        self.assertFalse(memory.eligible(self.run))
+        del lead["plan"]
+        self.assertTrue(memory.eligible(self.run))
+        self.run["lanes"].pop()
+        self.assertFalse(memory.eligible(self.run))
+
+    def test_duplicate_and_gap(self):
+        lead, a, b = self.run["lanes"]
+        for replacement in (dict(lane="3"), dict(lane="1"), dict(file=a["file"]),
+                            dict(file=".env"), dict(status="error")):
+            self.assertFalse(memory.eligible({**self.run, "lanes": [lead, a, {**b, **replacement}]}))
+
+    async def test_dynamic_evidence(self):
+        for n in (1, 3, len(memory.ALLOWED)):
+            children = []
+            commits = []
+            parent = self.run["base"]
+            replies = []
+            for i, path in enumerate(sorted(memory.ALLOWED)[:n], 1):
+                rev = format(i + 1, "040x")
+                children.append(dict(lane=str(i), role="Rol", task="Görev", file=path,
+                                     status="done", commit=rev))
+                commits.append(rev)
+                self.run["events"].append([0, "patch", f"Rol · {path} · {rev[:9]}\nfark", "fleet"])
+                replies.extend([parent, path, "fark", "kaynak"])
+                parent = rev
+            self.run.update(merged=parent, candidate=parent, lanes=[self.run["lanes"][0], *children])
+            with patch.object(memory, "git", AsyncMock(side_effect=["", "\n".join(commits), *replies])):
+                proofs = await memory.evidence(self.run)
+            verdict = dict(changes=[dict(file=p["file"], summary="Özet") for p in proofs],
+                           lesson="Sonuç")
+            rows, text = memory.draft(self.run, proofs, verdict)
+            self.assertEqual(len(rows), n + 1)
+            self.assertIn(commits[-1], text)
+            verdict["changes"][-1]["file"] = ".env"
+            with self.assertRaises(memory.Hold):
+                memory.draft(self.run, proofs, verdict)
+            verdict["changes"].pop()
+            with self.assertRaises(memory.Hold):
+                memory.draft(self.run, proofs, verdict)
+            with patch.object(memory, "git", AsyncMock(side_effect=["", "\n".join(commits[:-1])])):
+                with self.assertRaises(memory.Hold):
+                    await memory.evidence(self.run)
+            with patch.object(memory, "git", AsyncMock(side_effect=["", "\n".join(commits), "wrong"])):
+                with self.assertRaises(memory.Hold):
+                    await memory.evidence(self.run)
 
     async def publish(self, cli):
         with patch.object(memory, "evidence", AsyncMock(return_value=self.proofs)), \

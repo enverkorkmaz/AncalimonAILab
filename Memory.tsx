@@ -25,7 +25,7 @@ export type Publication = {
 const labels = {
   queued: "Sırada",
   checking: "Git ve test kanıtı inceleniyor",
-  reviewing: "Ana ajan iki katkıyı inceliyor",
+  reviewing: "Ana ajan katkıları inceliyor",
   reviewed: "İnceleme tamamlandı",
   writing: "Not yazılıyor",
   reading: "İçerik geri okunuyor",
@@ -71,7 +71,7 @@ export function MemoryCard({
     <section className="memory panel">
       <div className="memHead">
         <Brain />
-        <b>AvenoxBeyin · #{String(runId).padStart(3, "0")}</b>
+        <b>AncalimonBrain · #{String(runId).padStart(3, "0")}</b>
         <span className={saved ? "done" : blocked ? "warn" : ""}>
           {saved ? <CheckCircle2 /> : blocked ? <AlertCircle /> : <Hourglass />}
           {item ? labels[item.status] : "Kayıt yok"}
