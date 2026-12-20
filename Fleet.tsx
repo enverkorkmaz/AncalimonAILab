@@ -44,6 +44,7 @@ export function agentsAt(run) {
 export function Team({ run, Robot, filter, choose, show }) {
   const agents = agentsAt(run),
     lead = agents[0];
+  const now = run.end ?? Date.now();
   function card(a, i) {
     return (
       <button
@@ -144,7 +145,8 @@ export function Team({ run, Robot, filter, choose, show }) {
                   : short(a.latest?.[2]) || a.task}
               </span>
               <small>
-                {stamp(a.start)} – {a.end ? stamp(a.end) : "şimdi"}
+                {stamp(a.start)} – {a.end ? stamp(a.end) : "şimdi"}{" · "}
+                {Math.max(0, Math.floor(((a.end ?? now) - a.start) / 1000))} sn
               </small>
             </button>
           ))}
