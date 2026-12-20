@@ -63,6 +63,7 @@ export function Team({ run, Robot, filter, choose, show }) {
       <button
         key={a.lane}
         className={"branch " + (filter === a?.lane ? "picked" : "")}
+        aria-pressed={filter === a.lane}
         style={{ "--accent": color(i) } as React.CSSProperties}
         title={a.task}
         onClick={() => choose(filter === a.lane ? "" : a.lane)}
@@ -93,6 +94,7 @@ export function Team({ run, Robot, filter, choose, show }) {
         <div className="tree">
           <button
             className={"bot " + (lead?.status === "running" ? "live" : "")}
+            aria-pressed={filter === "lead"}
             onClick={() => choose(filter === "lead" ? "" : "lead")}
           >
             <div className="halo">
