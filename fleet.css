@@ -224,6 +224,11 @@ input[type="range"] {
 .team .bot {
   justify-self: center;
 }
+.team .branch:focus-visible,
+.team .bot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 .tree .bot:hover b {
   color: var(--orange);
 }
