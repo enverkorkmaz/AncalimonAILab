@@ -1,14 +1,19 @@
-# Avenox Fleet v0.2
+# AncalimonAgentPanel v0.3
 
 Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa Baslat.cmd ile başlat. Aynı anda tek sunucu çalıştır. Komut penceresinde Ctrl+C servisi durdurur.
 
-- Yeni görev menüsünde ekip modu varsayılandır. Bir Codex ana ajanı iki ayrı görev tanımlar. Plan doğrulandıktan sonra iki bağımsız Codex süreci paralel başlar. Üç oturum da gerçek kullanım kotası harcar. Seçimi kaldırarak tek ajan çalıştırabilirsin. Tek seferde bir ana görev kabul edilir. Çalışma klasörü AvenoxFleet'tir.
+- Yeni görev menüsünde ekip modu varsayılandır. Bir Codex ana ajanı iki ayrı görev tanımlar. Plan doğrulandıktan sonra iki bağımsız Codex süreci paralel başlar. Üç oturum da gerçek kullanım kotası harcar. Seçimi kaldırarak tek ajan çalıştırabilirsin. Tek seferde bir ana görev kabul edilir. Çalışma klasörü AncalimonAgentPanel'tir.
 - Haritadaki rolü veya grafik açıklamasını seçerek olayları süz. Sağdaki kartlar görev, komutlar ve tam raporu açar. Grafik son 60 saniyede saniye başına olay sayısını gösterir. Alt şeritler ajan çalışma aralıklarıdır. Çizginin sıfırda olması ajanın kapandığı anlamına gelmez.
 - Geçmiş ekranında her görev kendi süresine ölçeklenir. İlk kayıttan bugüne oynatma, panelin SQLite kayıtlarını sırayla açar. Bekleme aralarını atlar. Olay zamanı kaydırıcısı ve duraklatma tek görev içinde çalışır. Harici oturumlar ve panel kurulmadan önceki çalışmalar dahil değildir.
 - Olay günlüğü komutları ve çıkış kodlarını gösterir. Rapor kartı tam yanıtı açar. Tamamlandı durumu CLI çalışmasının bittiğini gösterir. Ajanın iddiaları ayrıca doğrulanmalıdır.
 - Tekrar oynat, kayıttaki olayları 850 ms arayla gösterir. Yeni bir istek göndermez. Sayacı olayların gerçek zaman damgaları belirler.
 - Son 20 görev kenar çubuğunda, tüm görevler Geçmiş ekranında görünür. Yeni görevlerde son 500 olay saklanır. SQLite geçmişi .runtime/fleet.db dosyasında yerel olarak saklanır. Bu dizini paylaşma. İstemlere özel bilgi yazma. Maskeleme sınırlıdır. Codex CLI model erişimi için ağ kullanır.
-- Görev iptali, paralel yazma, başka projeler ve panelden AvenoxBeyin kaydı yoktur. Süre sınırı süreç başına 10 dakikadır. Servis kapanırsa yarım kalan çalışma yeniden başlatılmaz.
+- Görev iptali, başka projeler ve panelden AvenoxBeyin kaydı yoktur. Süre sınırı süreç başına 10 dakikadır. Servis kapanırsa yarım kalan çalışma yeniden başlatılmaz.
+
+## Kod yazma
+Yeni görev ekranında ekip ve kod yazma seçeneklerini işaretleyin. İki farklı dosyada yapılacak somut değişiklikleri tanımlayın. Kapsam main.tsx, Fleet.tsx, style.css, fleet.css ve server.py ile sınırlıdır. Her ajan tek bir dosyada çalışır. Otomatik izin incelemesi kullanılır. Yalnız güvendiğiniz görevleri çalıştırın.
+
+Ana denetleyici temiz main dalını temel alır. İki çalışma alanından gelen farkları denetler, ayrı ayrı commit eder ve geçici dalda birleştirir. Git farkı, Python sözdizimi, TypeScript, Vite ve Edge arayüz testleri geçerse main yalnız ileri alınır. Bu kontroller her özelliğin işlevsel doğruluğunu garanti etmez. Testler başarısız olursa inceleme için çalışma alanları korunur. Panel yayını ve GitHub push ayrı işlemlerdir. Birleştirme sonrası npm run build çalıştırın. Sunucu kodu değiştiyse servisi yeniden başlatın.
 
 ## Kurulum ve geliştirme
 

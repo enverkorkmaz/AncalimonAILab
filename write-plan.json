@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "type": "string"
+    },
+    "role1": {
+      "type": "string"
+    },
+    "role2": {
+      "type": "string"
+    },
+    "task1": {
+      "type": "string"
+    },
+    "task2": {
+      "type": "string"
+    },
+    "file1": {
+      "type": "string",
+      "enum": [
+        "main.tsx",
+        "Fleet.tsx",
+        "style.css",
+        "fleet.css",
+        "server.py"
+      ]
+    },
+    "file2": {
+      "type": "string",
+      "enum": [
+        "main.tsx",
+        "Fleet.tsx",
+        "style.css",
+        "fleet.css",
+        "server.py"
+      ]
+    }
+  },
+  "required": [
+    "reason",
+    "role1",
+    "role2",
+    "task1",
+    "task2",
+    "file1",
+    "file2"
+  ]
+}

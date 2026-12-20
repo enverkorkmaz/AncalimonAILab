@@ -245,3 +245,56 @@ input[type="range"] {
     margin-inline: 0;
   }
 }
+.brand {
+  font-size: 15px;
+  padding-inline: 10px;
+  gap: 2px;
+}
+.pipeline {
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.pipeline > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.pipeline span {
+  background: #20242d;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.pipeline .reached {
+  color: #64dec1;
+  background: #14332e;
+}
+.pipeline summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  color: #b4bfd4;
+  padding: 3px 0;
+}
+.pipeline pre {
+  max-height: 320px;
+  overflow: auto;
+  background: #0d0f14;
+  padding: 12px;
+}
+.stage,
+.test,
+.patch,
+.edit {
+  color: #51debb;
+}
+@media (max-width: 480px) {
+  header {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .primary {
+    padding: 8px 10px;
+  }
+}

@@ -1,8 +1,8 @@
-# Avenox Fleet
+# AncalimonAgentPanel
 
 Mimari önerisi ve ilk sürüm planı · 20 Aralık 2026
 
-Bir görev seçildiğinde kimin hangi dosyada çalıştığı, bekleme sebebi, elde edilen kanıt ve hafıza kaydının kaynağı aynı ekrandan izlenebilmeli. İlk hedef Windows üzerinde tek kullanıcı ve yerel Git projeleri. Bu aşamada ürün kodu yok.
+Bir görev seçildiğinde kimin hangi dosyada çalıştığı, bekleme sebebi, elde edilen kanıt ve hafıza kaydının kaynağı aynı ekrandan izlenebilmeli. İlk hedef Windows üzerinde tek kullanıcı ve yerel Git projeleri. İlk mimari önerisi aşağıdadır. Güncel sürüm ve kullanım için [KULLANIM.md](KULLANIM.md) dosyasına bakın.
 
 ## Panelde bir görev
 

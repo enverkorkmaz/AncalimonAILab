@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import uvicorn
+from integration import Integration, scopes
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -122,6 +123,9 @@ def ingest(run, obj):
                 code = item.get("exit_code")
                 run["commands"].append(dict(command=clean(cmd), code=code))
                 emit(run, "tool" if code == 0 else "warn", f"Komut sona erdi · çıkış {code}")
+        elif item.get("type") == "file_change":
+            for change in item.get("changes", []):
+                emit(run, "edit", f"{change.get('kind')} · {change.get('path')}")
         elif item.get("type") == "agent_message" and typ == "item.completed":
             run["result"] = clean(item.get("text", ""))
             emit(run, "agent", "İş bölümü hazırlanıyor" if run.get("lane") == "lead" else run["result"][:220])
@@ -136,7 +140,7 @@ def ingest(run, obj):
         emit(run, "warn", "Tanımsız olay · " + str(typ))
 
 
-async def execute(run):
+async def execute(run, workspace=None):
     proc = None
     planner = run.get("lane") == "lead"
     prompt = ("You are a single read-only Fleet delegate. Do not delegate, use memory, "
@@ -145,20 +149,36 @@ async def execute(run):
               "plain text bullets with filenames and findings, no markdown formatting. Task: " + run["task"])
     if planner:
         prompt = ("Plan only. Do not use tools or delegate directly. Split this read-only "
-                  "AvenoxFleet project review into exactly two independent, complementary "
-                  "inspections for two Codex agents. Available sources server.py, main.tsx, "
+                  "AncalimonAgentPanel project review into exactly two independent, complementary "
+                  "inspections for two Codex agents. Available sources server.py, main.tsx, Fleet.tsx, fleet.css, "
                   "style.css, README.md, KULLANIM.md. Return Turkish JSON. Give each a "
                   "short role (max 22 chars), a specific task with file scope and acceptance "
                   "criterion, and one short shared reason for the split. No writes. Goal: " + run["task"])
+    schema = "plan.json"
+    if planner and run.get("write"):
+        schema = "write-plan.json"
+        prompt = ("Plan only. No tools. Allocate exactly two complementary independent coding tasks "
+                  "on DIFFERENT files in AncalimonAgentPanel. Respect user file names. Choose one allowed "
+                  "file per agent. main.tsx is the header, task dialog, logs, replay; Fleet.tsx is "
+                  "the agent cards and chart; style.css and fleet.css provide styling; server.py is API. "
+                  "Return Turkish JSON with a short reason, two short roles, file names, and tasks "
+                  "including acceptance criteria. No invented features. Goal: " + run["task"])
+    if workspace:
+        prompt = ("You are one authorized implementation delegate, NOT the orchestrator. "
+                  "Actually edit ONLY " + run["file"] + " in this worktree. No other files, "
+                  "no commits, delegation, memory, installs, network or secrets. Use apply_patch. "
+                  "The parent handles Git, builds, browser tests and memory. Inspect only relevant "
+                  "source. Preserve existing behavior. Report edits briefly in Turkish. Task: " + run["task"])
     try:
         cli = shutil.which("codex.exe") or shutil.which("codex")
         if not cli:
             raise RuntimeError("Codex CLI bulunamadı")
         proc = await asyncio.create_subprocess_exec(
-            cli, "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral",
-            "--color", "never", "--json", "-C", str(ROOT), "-m", MODEL,
-            "-c", "model_reasoning_effort=medium",
-            *(["--output-schema", str(ROOT / "plan.json")] if planner else []), "-", cwd=ROOT,
+            cli, "exec", "--skip-git-repo-check",
+            *(["--approve-for-me"] if workspace else ["--sandbox", "read-only"]), "--ephemeral",
+            "--color", "never", "--json", "-C", str(workspace or ROOT), "-m", MODEL,
+            "-c", "model_reasoning_effort=high" if workspace else "model_reasoning_effort=medium",
+            *(["--output-schema", str(ROOT / schema)] if planner else []), "-", cwd=workspace or ROOT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=8*1024*1024)
         proc.stdin.write(prompt.encode())
@@ -184,6 +204,8 @@ async def execute(run):
                     raise ValueError("Eksik iş bölümü")
             if plan["task1"].strip() == plan["task2"].strip():
                 raise ValueError("Görevler ayrıştırılamadı")
+            if run.get("write"):
+                scopes(plan)
             run["plan"] = plan
             run["result"] = plan["reason"]
         finish(run, ok, ("Plan hazır · " + run["result"] if planner else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
@@ -204,24 +226,41 @@ def new_lane(root, lane, role, task):
 
 async def fleet(root):
     try:
+        job = Integration(root, emit) if root.get("write") else None
+        if job:
+            await job.prepare()
+            job.log("stage", "Planlama · ana ajan")
         lead = new_lane(root, "lead", "Ana ajan", root["task"])
+        lead["write"] = bool(job)
         await execute(lead)
         if lead["status"] != "done":
             finish(root, False, "Plan alınamadı. Alt ajanlar başlatılmadı.")
             return
         plan = lead["plan"]
         children = [new_lane(root, str(i), plan[f"role{i}"], plan[f"task{i}"]) for i in (1, 2)]
-        await asyncio.gather(*(execute(a) for a in children))
+        if job:
+            job.log("stage", "Kodlama · iki ayrı Git çalışma alanı")
+            for agent, path in zip(children, scopes(plan)):
+                agent["file"] = path
+                emit(agent, "edit", "Dosya sorumluluğu · " + path)
+            await asyncio.gather(*(execute(a, job.folder / a["lane"]) for a in children))
+        else:
+            await asyncio.gather(*(execute(a) for a in children))
         ok = all(a["status"] == "done" for a in children)
         root["result"] = "\n\n".join(a["role"] + "\n" + a["result"] for a in children if a["status"] == "done")
-        finish(root, ok, "İki rapor alındı" if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
+        if ok and job:
+            job.log("stage", "Fark kontrolü · dosya sahipliği")
+            commits = [await job.collect(a, a["file"]) for a in children]
+            await job.merge(commits)
+        finish(root, ok, ("Birleştirme ve test tamamlandı" if job else "İki rapor alındı") if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
     except (Exception, asyncio.CancelledError) as exc:
-        finish(root, False, f"Dağıtım kesildi · {type(exc).__name__}")
+        finish(root, False, f"Dağıtım kesildi · {type(exc).__name__} · {exc}")
 
 
 class Task(BaseModel):
     task: str = Field(min_length=3, max_length=900)
     parallel: bool = False
+    write: bool = False
 
 
 @app.post("/runs")
@@ -229,7 +268,7 @@ async def start(payload: Task):
     global worker
     if worker and not worker.done():
         raise HTTPException(409)
-    if len(payload.task.strip()) < 3:
+    if len(payload.task.strip()) < 3 or (payload.write and not payload.parallel):
         raise HTTPException(422)
     run = dict(id=runs[0]["id"]+1 if runs else 1, task=clean(payload.task.strip()),
                status="running", start=int(time.time()*1000), events=[], commands=[], result="")
@@ -237,7 +276,8 @@ async def start(payload: Task):
     del runs[20:]
     if payload.parallel:
         run["lanes"] = []
-    emit(run, "system", "codex exec · salt okunur · AvenoxFleet")
+    run["write"] = payload.write
+    emit(run, "system", "codex exec · " + ("kod yazma" if payload.write else "salt okunur") + " · AncalimonAgentPanel")
     worker = asyncio.create_task(fleet(run) if payload.parallel else execute(run))
     return {"id": run["id"]}
 

@@ -34,6 +34,7 @@ type Run = {
   status: string;
   thread?: string;
   lanes?: any[];
+  write?: boolean;
   replaying?: boolean;
   events: [number, string, string, string?][];
   commands: { command: string; code: number }[];
@@ -47,6 +48,10 @@ const time = (v: number) => new Date(v).toLocaleTimeString("tr-TR");
 const id = (n: number) => "#" + String(n).padStart(3, "0");
 const names = {
   assign: "Atama",
+  stage: "Aşama",
+  test: "Test",
+  edit: "Dosya",
+  patch: "Fark",
   system: "Sistem",
   agent: "Ajan",
   tool: "Komut",
@@ -127,6 +132,7 @@ function App() {
     [compact, toggle] = useState(false);
   const log = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
+  const [write, allow] = useState(false);
   const [parallel, mode] = useState(true),
     [filter, choose] = useState(""),
     [detail, inspect] = useState("lead"),
@@ -232,7 +238,7 @@ function App() {
       const res = await fetch("/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Fleet": data.key },
-        body: JSON.stringify({ task, parallel }),
+        body: JSON.stringify({ task, parallel, write: write && parallel }),
       });
       if (!res.ok)
         throw Error(
@@ -288,7 +294,7 @@ function App() {
               d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z"
             />
           </svg>
-          Avenox <em>Fleet</em>
+          Ancalimon<em>AgentPanel</em>
         </div>
         <section>
           <small>ÇALIŞMA ALANI</small>
@@ -311,7 +317,8 @@ function App() {
         </section>
         <div className="foot">
           <ShieldCheck />
-          Salt okunur<span>v0.2</span>
+          {run?.write ? "Kod yazma" : "Salt okunur"}
+          <span>v0.3</span>
         </div>
       </aside>
       <main>
@@ -319,7 +326,7 @@ function App() {
           <button aria-label="Kenar çubuğu" onClick={() => toggle(!compact)}>
             <PanelLeft />
           </button>
-          <FolderGit2 /> AvenoxFleet <ChevronRight />
+          <FolderGit2 /> AncalimonAgentPanel <ChevronRight />
           <span>Canlı panel</span>
           <div className="push" />
           <div className="connection">
@@ -330,6 +337,7 @@ function App() {
             className="primary"
             disabled={!online || busy}
             onClick={() => {
+              allow(false);
               edit(sample);
               alert("");
               open("task");
@@ -360,6 +368,46 @@ function App() {
               {status}
             </div>
           </div>
+          {run?.write && (
+            <section className="pipeline panel">
+              <b>
+                Entegrasyon ·{" "}
+                {run.events.filter((e) => e[1] === "stage").at(-1)?.[2] ||
+                  "Hazırlanıyor"}
+              </b>
+              <div>
+                {[
+                  "Hazırlık",
+                  "Planlama",
+                  "Kodlama",
+                  "Fark kontrolü",
+                  "Birleştirme",
+                  "Test",
+                  "Ana dala alındı",
+                ].map((x, i) => {
+                  const done = run.events.some(
+                    (e) => e[1] === "stage" && e[2].startsWith(x + " ·"),
+                  );
+                  return (
+                    <span key={i} className={done ? "reached" : ""}>
+                      {i + 1} {x}
+                    </span>
+                  );
+                })}
+              </div>
+              {run.events
+                .filter((e) => ["patch", "test", "error"].includes(e[1]))
+                .map(([ts, k, v], i) => (
+                  <details key={i}>
+                    <summary>
+                      {time(ts)} · {names[k]} ·{" "}
+                      {v.split(String.fromCharCode(10))[0]}
+                    </summary>
+                    <pre>{v}</pre>
+                  </details>
+                ))}
+            </section>
+          )}
           {run?.lanes ? (
             <Team
               run={run}
@@ -529,7 +577,7 @@ function App() {
                         ·{" "}
                       </b>
                     )}
-                    {v}
+                    {k === "patch" ? v.split(String.fromCharCode(10))[0] : v}
                   </div>
                 </div>
               )) || "Görev başlatıldığında CLI olayları burada görünecek."}
@@ -564,7 +612,26 @@ function App() {
                 />{" "}
                 Ana ajan + 2 paralel ajan
               </label>
-              <p>AvenoxFleet · {data.model} · Salt okunur</p>
+              {parallel && (
+                <label className="choice">
+                  <input
+                    type="checkbox"
+                    checked={write}
+                    onChange={(e) => allow(e.target.checked)}
+                  />
+                  Kod yaz, test et ve main dalına birleştir
+                </label>
+              )}
+              {write && parallel ? (
+                <p>
+                  İki farklı kaynak dosyası seçilir. Ajanlar ayrı Git
+                  alanlarında otomatik izin incelemesiyle çalışır. Testler
+                  geçerse temiz ana dal ilerletilir. GitHub’a otomatik
+                  gönderilmez.
+                </p>
+              ) : (
+                <p>AncalimonAgentPanel · {data.model} · Salt okunur</p>
+              )}
               <p>
                 {parallel ? "3" : "1"} gerçek Codex oturumu başlatılır ve
                 hesabının kullanım kotasından düşer.
@@ -612,7 +679,7 @@ function App() {
               <Robot />
               <h2>Codex · 01</h2>
               {data.model} · {status}
-              <p>Salt okunur · AvenoxFleet</p>
+              <p>Salt okunur · AncalimonAgentPanel</p>
               <p>Oturum · {run?.thread || "—"}</p>Çıkış tokenı ·{" "}
               {run?.usage?.output_tokens ?? "—"}
             </>
