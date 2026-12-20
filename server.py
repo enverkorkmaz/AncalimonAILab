@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import re
 import secrets
@@ -9,6 +10,7 @@ from pathlib import Path
 
 import uvicorn
 from integration import Integration, scopes
+import memory
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -20,12 +22,62 @@ STATE.mkdir(exist_ok=True)
 HOST = "127.0.0.1:8741"
 MODEL = "gpt-6.2-sol"
 key = secrets.token_urlsafe()
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(application):
+    await resume_publications()
+    yield
+    pending = list(publications.values())
+    for task in pending:
+        task.cancel()
+    await asyncio.gather(*pending, return_exceptions=True)
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 db = sqlite3.connect(STATE / "fleet.db")
 db.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, data TEXT)")
 runs = [json.loads(row[0]) for row in db.execute("SELECT data FROM runs ORDER BY id DESC LIMIT 20")]
 revision = 1
 worker = None
+publications = {}
+db.execute("CREATE TABLE IF NOT EXISTS publications (id INTEGER PRIMARY KEY, data TEXT)")
+
+
+def memory_state(run_id):
+    row = db.execute("SELECT data FROM publications WHERE id=?", (run_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def enqueue(run):
+    global revision
+    rid = run["id"]
+    record = memory_state(rid) or {"id": rid, "status": "queued", "merged": run["merged"]}
+    if record["status"] == "saved" or rid in publications:
+        return
+
+    def save():
+        global revision
+        with db:
+            db.execute("INSERT OR REPLACE INTO publications VALUES (?,?)", (rid, json.dumps(record)))
+        revision += 1
+
+    async def process():
+        try:
+            await memory.publish(run, record, save)
+        finally:
+            publications.pop(rid, None)
+
+    record["status"] = "queued"
+    save()
+    publications[rid] = asyncio.create_task(process())
+
+
+async def resume_publications():
+    for (raw,) in db.execute("SELECT data FROM runs").fetchall():
+        run = json.loads(raw)
+        if memory.eligible(run):
+            state = memory_state(run["id"])
+            if (state and state["status"] not in ("saved", "blocked")) or (not state and run.get("auto_memory")):
+                enqueue(run)
 
 
 def clean(text):
@@ -83,6 +135,20 @@ async def history():
             for r in [json.loads(raw)]]
 
 
+@app.get("/memory")
+async def memory_list():
+    return [json.loads(raw) for raw, in db.execute("SELECT data FROM publications ORDER BY id DESC")]
+
+
+@app.post("/memory/{run_id}")
+async def request_memory(run_id: int):
+    run = await historical_run(run_id)
+    if not memory.eligible(run):
+        raise HTTPException(409, "Doğrulanmış bir birleşim gerekli.")
+    enqueue(run)
+    return memory_state(run_id)
+
+
 @app.get("/history/{run_id}")
 async def historical_run(run_id: int):
     row = db.execute("SELECT data FROM runs WHERE id=?", (run_id,)).fetchone()
@@ -98,7 +164,8 @@ async def events():
         while True:
             if seen != revision:
                 seen = revision
-                data = json.dumps(dict(key=key, runs=runs, model=MODEL))
+                data = json.dumps(dict(key=key, runs=runs, model=MODEL,
+                                       memory=[m for r in runs if (m := memory_state(r["id"]))]))
                 yield f"id: {seen}\ndata: {data}\n\n"
             else:
                 yield ": ping\n\n"
@@ -253,6 +320,8 @@ async def fleet(root):
             commits = [await job.collect(a, a["file"]) for a in children]
             await job.merge(commits)
         finish(root, ok, ("Birleştirme ve test tamamlandı" if job else "İki rapor alındı") if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
+        if ok and job and root.get("auto_memory") and memory.eligible(root):
+            enqueue(root)
     except (Exception, asyncio.CancelledError) as exc:
         finish(root, False, f"Dağıtım kesildi · {type(exc).__name__} · {exc}")
 
@@ -261,6 +330,7 @@ class Task(BaseModel):
     task: str = Field(min_length=3, max_length=900)
     parallel: bool = False
     write: bool = False
+    auto_memory: bool = True
 
 
 @app.post("/runs")
@@ -277,6 +347,7 @@ async def start(payload: Task):
     if payload.parallel:
         run["lanes"] = []
     run["write"] = payload.write
+    run["auto_memory"] = payload.write and payload.auto_memory
     emit(run, "system", "codex exec · " + ("kod yazma" if payload.write else "salt okunur") + " · AncalimonAgentPanel")
     worker = asyncio.create_task(fleet(run) if payload.parallel else execute(run))
     return {"id": run["id"]}

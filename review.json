@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "session": {
+      "type": "string"
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "first": {
+      "type": "string"
+    },
+    "second": {
+      "type": "string"
+    },
+    "lesson": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "session",
+    "verified",
+    "first",
+    "second",
+    "lesson"
+  ],
+  "additionalProperties": false
+}

@@ -1,4 +1,4 @@
-# AncalimonAgentPanel v0.3
+# AncalimonAgentPanel v0.4
 
 Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa Baslat.cmd ile başlat. Aynı anda tek sunucu çalıştır. Komut penceresinde Ctrl+C servisi durdurur.
 
@@ -8,7 +8,15 @@ Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa B
 - Olay günlüğü komutları ve çıkış kodlarını gösterir. Rapor kartı tam yanıtı açar. Tamamlandı durumu CLI çalışmasının bittiğini gösterir. Ajanın iddiaları ayrıca doğrulanmalıdır.
 - Tekrar oynat, kayıttaki olayları 850 ms arayla gösterir. Yeni bir istek göndermez. Sayacı olayların gerçek zaman damgaları belirler.
 - Son 20 görev kenar çubuğunda, tüm görevler Geçmiş ekranında görünür. Yeni görevlerde son 500 olay saklanır. SQLite geçmişi .runtime/fleet.db dosyasında yerel olarak saklanır. Bu dizini paylaşma. İstemlere özel bilgi yazma. Maskeleme sınırlıdır. Codex CLI model erişimi için ağ kullanır.
-- Görev iptali, başka projeler ve panelden AvenoxBeyin kaydı yoktur. Süre sınırı süreç başına 10 dakikadır. Servis kapanırsa yarım kalan çalışma yeniden başlatılmaz.
+- Görev iptali ve başka projeler desteklenmez. Ana çalışma süre sınırı süreç başına 10 dakikadır.
+
+## AvenoxBeyin
+
+Yazma modunda otomatik kayıt varsayılan olarak açık. Yeni görev formundan kapatılabilir. Başarılı birleşimden sonra ana ajan ayrı bir salt okunur Codex oturumunda iki katkıyı doğrular. Bu ek inceleme de kota kullanır. İnceleme sırasında ilgili kaynaklar, Git farkları ve atamalar Codex tarafından işlenir. Kasa notuna kısa katkı özetleri, dosya adları, commit kimlikleri, test özeti ve öğrenilen bilgi yazılır.
+
+Sol menüdeki AvenoxBeyin bölümünden bu panelin kayıtlarını açın. Not içeriği, SHA ve makbuz kayıt anındaki kopyadır. Kasanın diğer notları listelenmez. Başarısız incelemede veya köprü sorunu olduğunda ana dal korunur. Kayıt gerekçesini okuyup Yeniden dene ile işlemi tekrarlayabilirsiniz. Yarım kalan kayıtlar servis açılışında sürdürülür. Önceki sürümün uygun görevlerinde İncele ve kaydet seçeneği vardır.
+
+Varsayılan CLI yolu D:/codex/AvenoxBeyin/beyin.py. Başka bir kurulumda AVENOX_BEYIN_CLI değişkenini mutlak yola ayarlayın. Projenin resmi Codex köprüsüne bağlı olması gerekir. Köprü oturumu, yazma kanıtı ve geri okunan içerik doğrulanmadan kayıt başarılı sayılmaz.
 
 ## Kod yazma
 Yeni görev ekranında ekip ve kod yazma seçeneklerini işaretleyin. İki farklı dosyada yapılacak somut değişiklikleri tanımlayın. Kapsam main.tsx, Fleet.tsx, style.css, fleet.css ve server.py ile sınırlıdır. Her ajan tek bir dosyada çalışır. Otomatik izin incelemesi kullanılır. Yalnız güvendiğiniz görevleri çalıştırın.

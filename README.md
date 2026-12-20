@@ -25,18 +25,18 @@ python server.py
 ## Kontroller
 
 ```powershell
-python -m unittest test_integration
+python -m unittest test_integration test_memory
 npm run build
 node smoke.cjs
 ```
 
-Tarayıcı testi sahte görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi üç gerçek Codex oturumu kullanır.
+Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi üç gerçek Codex oturumu kullanır. Varsayılan otomatik hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AvenoxBeyin bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
 
 ---
 
 ## İlk tasarım ve yol haritası
 
-Aşağıdaki ilk plan gelecek aşamaları da içerir. Görev iptali ve panelden hafıza yönetimi henüz uygulanmadı.
+Aşağıdaki ilk plan gelecek aşamaları da içerir. Görev iptali ve mevcut kasa notlarının düzenlenmesi henüz uygulanmadı.
 
 ## Önerilen mimari
 

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { MemoryCard, Publication } from "./Memory";
+import { Brain } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -35,6 +37,7 @@ type Run = {
   thread?: string;
   lanes?: any[];
   write?: boolean;
+  merged?: string;
   replaying?: boolean;
   events: [number, string, string, string?][];
   commands: { command: string; code: number }[];
@@ -117,7 +120,12 @@ function Robot() {
   );
 }
 function App() {
-  const [data, set] = useState<{ runs: Run[]; model: string; key: string }>({
+  const [data, set] = useState<{
+    runs: Run[];
+    model: string;
+    key: string;
+    memory?: Publication[];
+  }>({
     runs: [],
     model: "",
     key: "",
@@ -133,10 +141,27 @@ function App() {
   const log = useRef<HTMLDivElement>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const [write, allow] = useState(false);
+  const [past, cache] = useState<Run>();
+  const [remember, auto] = useState(true),
+    [archive, setArchive] = useState<Publication[]>([]),
+    [loadError, setLoadError] = useState(false);
+  useEffect(() => {
+    if (modal !== "memory" && !past) return;
+    const controller = new AbortController();
+    fetch("/memory", { signal: controller.signal })
+      .then((res) => res.json())
+      .then((items) => {
+        setArchive(items);
+        setLoadError(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true);
+      });
+    return () => controller.abort();
+  }, [modal, data.memory, past]);
   const [parallel, mode] = useState(true),
     [filter, choose] = useState(""),
     [detail, inspect] = useState("lead"),
-    [past, cache] = useState<Run>(),
     [paused, pause] = useState(false);
   const source =
     data.runs.find((r) => r.id === chosen) ||
@@ -242,7 +267,12 @@ function App() {
       const res = await fetch("/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Fleet": data.key },
-        body: JSON.stringify({ task, parallel, write: write && parallel }),
+        body: JSON.stringify({
+          task,
+          parallel,
+          write: write && parallel,
+          auto_memory: remember,
+        }),
       });
       if (!res.ok)
         throw Error(
@@ -310,6 +340,10 @@ function App() {
             <Cpu />
             Ajanlar <span>{agents.length}</span>
           </button>
+          <button className="nav memNav" onClick={() => open("memory")}>
+            <Brain />
+            AvenoxBeyin
+          </button>
           <button className="nav" onClick={() => open("history")}>
             <History />
             Geçmiş
@@ -322,7 +356,7 @@ function App() {
         <div className="foot">
           <ShieldCheck />
           {run?.write ? "Kod yazma" : "Salt okunur"}
-          <span>v0.3</span>
+          <span>v0.4</span>
         </div>
       </aside>
       <main>
@@ -342,6 +376,7 @@ function App() {
             disabled={!online || busy}
             onClick={() => {
               allow(false);
+              auto(true);
               edit(sample);
               alert("");
               open("task");
@@ -358,6 +393,13 @@ function App() {
               <h1>Görev akışı</h1>
             </div>
             <div className="push" />
+            <button
+              className="mobile memNav"
+              onClick={() => open("memory")}
+              aria-label="AvenoxBeyin"
+            >
+              <Brain />
+            </button>
             <button className="mobile" onClick={() => open("history")}>
               <History />
               Geçmiş
@@ -412,6 +454,16 @@ function App() {
                   </details>
                 ))}
             </section>
+          )}
+          {run?.merged && run.status === "done" && !playing && (
+            <MemoryCard
+              item={
+                data.memory?.find((m) => m.id === run.id) ||
+                archive.find((m) => m.id === run.id)
+              }
+              runId={run.id}
+              token={data.key}
+            />
           )}
           {run?.lanes ? (
             <Team
@@ -592,7 +644,7 @@ function App() {
       </main>
       <dialog ref={dialog} onClose={() => open("")}>
         <div className="cap">
-          {title}
+          {modal === "memory" ? "AvenoxBeyin · Panel kayıtları" : title}
           <div className="push" />
           <button aria-label="Kapat" onClick={() => open("")}>
             <X />
@@ -627,6 +679,16 @@ function App() {
                   Kod yaz, test et ve main dalına birleştir
                 </label>
               )}
+              {write && parallel && (
+                <label className="choice">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => auto(e.target.checked)}
+                  />
+                  Doğrulanan katkıları AvenoxBeyin’e kaydet
+                </label>
+              )}
               {write && parallel ? (
                 <p>
                   İki farklı kaynak dosyası seçilir. Ajanlar ayrı Git
@@ -638,8 +700,13 @@ function App() {
                 <p>AncalimonAgentPanel · {data.model} · Salt okunur</p>
               )}
               <p>
-                {parallel ? "3" : "1"} gerçek Codex oturumu başlatılır ve
-                hesabının kullanım kotasından düşer.
+                {parallel
+                  ? write && remember
+                    ? "Son inceleme dahil en fazla 4"
+                    : "3"
+                  : "1"}{" "}
+                gerçek Codex oturumu başlatılır ve hesabının kullanım kotasından
+                düşer.
               </p>
               {error && <p role="alert">{error}</p>}
               <button
@@ -651,6 +718,16 @@ function App() {
                 {parallel ? "Ekibi başlat" : "Ajanı başlat"}
               </button>
             </>
+          ) : modal === "memory" ? (
+            loadError ? (
+              "Panel kayıtları alınamadı."
+            ) : archive.length ? (
+              archive.map((m) => (
+                <MemoryCard item={m} key={m.id} runId={m.id} token={data.key} />
+              ))
+            ) : (
+              "Henüz kayıt yok. Testleri geçen ve ana dala alınan yazma görevleri burada görünür."
+            )
           ) : modal === "history" ? (
             <Archive pick={pick} revision={data.runs[0]?.events.length} />
           ) : modal === "detail" ? (
