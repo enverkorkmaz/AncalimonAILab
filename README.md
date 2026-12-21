@@ -1,6 +1,6 @@
 # Ancalimon AI Lab
 
-Kişisel yapay zekâ laboratuvarı · v0.1 · 21 Aralık 2026
+Kişisel yapay zekâ laboratuvarı · v0.1 · 22 Aralık 2026
 
 Bu depoda ajanların birlikte kod geliştirmesini, sonuçların sınanmasını ve doğrulanmış bilginin sonraki oturumlarda kullanılmasını araştırıyorum.
 
@@ -8,14 +8,16 @@ Bu depoda ajanların birlikte kod geliştirmesini, sonuçların sınanmasını v
 
 | Bileşen | Bu sürümdeki kapsam |
 | --- | --- |
-| [AncalimonFleet v0.5](Projects/AncalimonAgentPanel/) | Windows üzerinde yerel Codex paneli, paralel görevler, Git worktree ve test akışı. Kaynak sürüm 76167f3. |
+| [AncalimonFleet v0.5](Projects/AncalimonAgentPanel/) | Windows üzerinde yerel Codex paneli, paralel görevler, Git worktree ve test akışı. Orchestra telemetrisi ve model seçimi. [Kaynak sürüm 44e56ab](https://github.com/enverkorkmaz/AncalimonAgentPanel/commit/44e56aba74b9692f646e455801c52f2dc3b1f0d7). |
 | [OkxWaveLab](Projects/OkxWaveLab/) | Geliştirme aşamasındaki analiz uygulaması. Kaynak sürüm c378b49. Veri, pivot, harmonic ve web bileşenleri henüz bu sürüme girmediği için sunucu çalışmaz. |
-| [Skills](Skills/) | [Avenox Codex Fleet](https://github.com/avenoxai/avenoxskills/tree/main/skills/codex-fleet) ve Antigravity Fleet çalışma yöntemleri. |
+| [Ancalimon Orchestra v1.0](Skills/ancalimon-orchestra/SKILL.md) | Birincil Codex orkestrasyon becerisi. Önceki beceriler uyumluluk için korunuyor. |
 | AncalimonBrain | Yerel hafıza katmanı [AvenoxBeyin v3.29.0](https://github.com/avenoxai/avenoxbeyin/releases/tag/v3.29.0) kullanır. Kişisel kasa ayrı tutulur. |
 
 ## Kullanım
 
-[Fleet kullanım kılavuzu](Projects/AncalimonAgentPanel/KULLANIM.md) bağımsız panel deposu içindir. Panelin yazma modu kendi Git kökünü bekler. Bu birleşik kopyadan çalıştırmak için panel klasörünü ayrı bir Git deposunda kullanın. Brain bağlantısı olmayan kurulumda otomatik hafıza kaydını kapatın.
+Yeni çağrı `$ancalimon-orchestra`. Yerel Lab düzeni, bağımsız Codex süreçleri ve SQLite ölçümleri için [kılavuz](Docs/Orchestra/Kullanim.md), [mimari](Docs/Orchestra/Mimari.md), [doğrulama raporu](Docs/Orchestra/Test-Benchmark.md) ve [kaynaklar](Skills/ancalimon-orchestra/UPSTREAM.md).
+
+[Fleet kullanım kılavuzu](Projects/AncalimonAgentPanel/KULLANIM.md) bağımsız panel deposu içindir. Panelin yazma modu kendi Git kökünü bekler. Bu birleşik kopyadan çalıştırmak için panel klasörünü ayrı bir Git deposunda kullanın. Otomatik hafıza kaydı varsayılan olarak kapalıdır.
 
 Bu depo seçilmiş kaynakların anlık kopyasıdır. Alt projelerin geçmişi, yerel oturumlar, kullanıcı ayarları, özel arşivler ve henüz commit edilmemiş çalışmalar dahil değildir.
 

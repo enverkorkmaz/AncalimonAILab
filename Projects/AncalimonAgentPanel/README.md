@@ -17,9 +17,9 @@ python server.py
 
 ## Dinamik görev dağılımı
 
-[Avenox Codex Fleet](https://github.com/avenoxai/avenoxskills/blob/33f72d428425638db77a617c72a15bdb22083da5/skills/codex-fleet/SKILL.md) çalışma yöntemini tanımlar. Panel mevcut Codex CLI süreçlerini yönetir. Yeni bir yürütme servisi gerektirmez. CLI her iş için ayrı oturum açar. Planlama ve uygulama gpt-6.2-sol, bağımsız son inceleme gpt-6.3-astra kullanır. Basit taramalarda low, rutin işlerde medium, hassas görevlerde high kullanılır. Fast istenmez.
+[Avenox Codex Fleet](https://github.com/avenoxai/avenoxskills/blob/33f72d428425638db77a617c72a15bdb22083da5/skills/codex-fleet/SKILL.md) çalışma yöntemini tanımlar. Panel mevcut Codex CLI süreçlerini yönetir. Yeni bir yürütme servisi gerektirmez. CLI her iş için ayrı oturum açar. Planlama ve tekli çalışmanın varsayılanı gpt-6.2-sol. Model ve efor formdan seçilebilir. Alt ajanlar için seçim plan içindedir. İsteğe bağlı hafıza incelemesi gpt-6.3-astra kullanır. Basit taramalarda low, rutin işlerde medium, hassas görevlerde high kullanılır. Fast istenmez.
 
-FLEET_MAX_LANES toplam alt görev üst sınırıdır (1–20, varsayılan 20). Yazma modunda ayrıca beş izinli dosya sınırı vardır. FLEET_CONCURRENCY eşzamanlı süreç tavanıdır (1–20, varsayılan 6). Windows üzerinde işlemci sayısından bir çekirdek ve kullanılabilir RAM’den 2 GiB ayrılır. Kalan her GiB için en çok bir süreç hesaplanır, en az biri başlatılır. Bu değer tahminidir. Hesap kotası otomatik okunmaz. Düşük kotada iki ayarı da azaltın. Süreçler en az iki saniye aralıkla başlar. Dört dakika sessizlik veya on dakika toplam sürede süreç durur. Hata sonrası bekleyen işler başlamaz. Başarısız çalışma alanları inceleme için korunur.
+FLEET_MAX_LANES toplam alt görev üst sınırıdır (1–20, varsayılan 20). Yazma modunda ayrıca beş izinli dosya sınırı vardır. FLEET_CONCURRENCY eşzamanlı süreç tavanıdır (1–20, varsayılan 6). Windows üzerinde işlemci sayısından bir çekirdek ve kullanılabilir RAM’den 2 GiB ayrılır. Kalan her GiB için en çok bir süreç hesaplanır, en az biri başlatılır. Bu değer tahminidir. Telemetri son eşitlenen kota örneğini gösterir. Kota yürütme sınırı belirlemez. Süreçler en az iki saniye aralıkla başlar. Dört dakika sessizlik veya on dakika toplam sürede süreç durur. Hata sonrası bekleyen işler başlamaz. Başarısız çalışma alanları inceleme için korunur.
 
 ## Çalışma biçimi
 
@@ -36,7 +36,7 @@ npm run build
 node smoke.cjs
 ```
 
-Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi planlama ve her dosya için ayrı bir Codex oturumu kullanır. Varsayılan otomatik hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AncalimonBrain bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
+Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi planlama ve her dosya için ayrı bir Codex oturumu kullanır. İsteğe bağlı hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AncalimonBrain bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
 
 ---
 
@@ -112,3 +112,9 @@ Her aşamada A servis, B arayüz dosyalarına sahiptir. Ortak veri sözleşmesi 
 ## Bu aşamanın kanıtı
 
 Yerel Codex CLI 0.179.0-alpha.5.1 ile iki paralel salt okunur inceleme çıkış kodu 0 verdi. Ayrı thread.started, turn.started, item.completed ve turn.completed olayları görüldü. Beyin CLI yardımında note-read, note-edit ve receipt arayüzleri incelendi. Korumalı ortamda Codex kullanıcı dizini bulunamadığı için izinli çalıştırma gerekti. Pilot, kendi kullanıcı ortamında bu erişimi denetlemeli. Ürün entegrasyonu ve yukarıdaki kabul testleri henüz uygulanmadı.
+
+## Ancalimon Orchestra v1.0
+
+Sol menüde Telemetri, GET /telemetry verisini gösterir. Lab içinde ana Codex oturumundan `py -3.12 telemetry.py --project Orchestra` ile yerel örneği güncelleyin. Terminalde gerçek oturum UUID için --session kullanın. --detail oturumları, --history SQLite geçmişini getirir. Ham istem ve çıktı telemetriye taşınmaz. Eski panelin kendi kayıtları yerel ve özel kalmalıdır.
+
+POST /runs için isteğe bağlı model, effort ve conductor (UUID) alanları vardır. parallel=true ile plan={reason, lanes} gönderilirse planlayıcı atlanır. Her görev role, task, model ve effort, yazmada ayrıca file içerir. conductor ile başlatılan görevler kalıcı Codex oturumu açar ve model ile eforu yerel turn_context üzerinden doğrular. Bağımsız eski panel modu geçicidir. Lab kılavuzu Docs/Orchestra/Kullanim.md içindedir.

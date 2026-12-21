@@ -80,15 +80,28 @@ class Integration:
         if await git(folder, "diff", "--name-only", self.base, sha) != path:
             raise RuntimeError("Commit kapsam dışı")
         agent["commit"] = sha
+        stats = await git(folder, "diff", "--numstat", self.base, sha, "--", path)
+        added, deleted, _ = stats.split("\t", 2)
+        agent.update(files=1, added=int(added) if added.isdecimal() else None,
+                     deleted=int(deleted) if deleted.isdecimal() else None)
         patch = await git(folder, "diff", "--no-ext-diff", "--no-color", self.base, sha, "--", path)
         self.log("patch", f"{agent['role']} · {path} · {sha[:9]}\n{patch[:4800]}")
         return sha
 
     async def test(self, folder, label):
+        try:
+            await self._check(folder, label)
+        except Exception:
+            self.run["tests"] = "failed"
+            raise
+        if label == "Birleşik sürüm":
+            self.run["tests"] = "passed"
+
+    async def _check(self, folder, label):
         self.log("test", label + " · Git farkı, Python ve TypeScript denetleniyor")
         await git(folder, "diff", "--check", self.base, "HEAD")
         await command(folder, "python" if os.name != "nt" else __import__("sys").executable,
-                      "-I", "-m", "py_compile", "server.py", "integration.py")
+                      "-I", "-m", "py_compile", "server.py", "integration.py", "telemetry.py")
         await command(folder, "node", str(ROOT / "node_modules/typescript/bin/tsc"), "--noEmit",
                       "--target", "ES2022", "--module", "ESNext", "--moduleResolution",
                       "bundler", "--jsx", "react-jsx", "--skipLibCheck", "main.tsx")

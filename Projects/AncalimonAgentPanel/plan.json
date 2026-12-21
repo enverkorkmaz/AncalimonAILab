@@ -22,14 +22,25 @@
             "enum": [
               "low",
               "medium",
-              "high"
+              "high",
+              "xhigh",
+              "max"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "gpt-6.3-astra",
+              "gpt-6.2-sol",
+              "gpt-6-luna"
             ]
           }
         },
         "required": [
           "role",
           "task",
-          "effort"
+          "effort",
+          "model"
         ]
       },
       "minItems": 1,

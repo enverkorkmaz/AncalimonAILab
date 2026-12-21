@@ -55,11 +55,84 @@ async function check() {
             close() {}
           };
         },
-        { runs: [run], model: "fixture", key: "offline" },
+        {
+          runs: [run],
+          model: "fixture",
+          models: { fixture: ["medium", "high"], other: ["medium"] },
+          key: "offline",
+        },
       );
       await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== "http://localhost:9999") return route.abort();
+        if (url.pathname === "/telemetry") {
+          const agent = {
+            lane: "lead",
+            model: "fixture",
+            effort: "medium",
+            status: "done",
+            start,
+            end: start + 3000,
+            input: 1000,
+            cached: 500,
+            output: 200,
+            reasoning: 80,
+            total: 1200,
+            retries: 0,
+            files: 1,
+            added: 5,
+            deleted: 2,
+          };
+          return route.fulfill({
+            json: {
+              quota: {
+                five_hour: {
+                  remaining: 73,
+                  reset: null,
+                  at: start / 1000,
+                  stale: true,
+                  source: "fixture",
+                },
+                weekly: null,
+              },
+              runs: [
+                {
+                  id: "01a29a65-0000-7000-8000-000000000000",
+                  project: "Alpha",
+                  status: "done",
+                  start,
+                  end: start + 4000,
+                  tests: "Başarılı",
+                  decision: "Kabul",
+                  agents: [
+                    agent,
+                    { ...agent, lane: "conductor" },
+                    { ...agent, lane: "1" },
+                    { ...agent, lane: "2" },
+                  ],
+                },
+                {
+                  id: "run-42",
+                  project: "Beta",
+                  status: "running",
+                  start,
+                  end: null,
+                  tests: null,
+                  decision: null,
+                  agents: [
+                    {
+                      lane: "lead",
+                      status: "running",
+                      start,
+                      end: null,
+                      total: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          });
+        }
         if (url.pathname === "/history")
           return route.fulfill({ json: [{ ...run, agents: run.lanes }] });
         const file = path.resolve(
@@ -116,6 +189,41 @@ async function check() {
       assert.equal(await page.locator(".branch").count(), size);
       await page.click("header .primary");
       await page.waitForSelector("dialog textarea");
+      const effort = page.getByLabel("Efor");
+      await effort.selectOption("high");
+      await page.getByLabel("Planlayıcı modeli").selectOption("other");
+      assert.equal(await effort.inputValue(), "medium");
+      await page.getByLabel(/Kod yaz, test et/).check();
+      assert.equal(
+        await page.getByLabel(/Doğrulanan katkıları/).isChecked(),
+        false,
+      );
+      await page.keyboard.press("Escape");
+      await page.locator("aside").getByText("Telemetri").click();
+      const meter = page.locator(".telemetry");
+      await meter.getByText("Eski ölçüm").waitFor();
+      assert.match(await meter.innerText(), /Son ölçüm %73/);
+      assert.match(await meter.innerText(), /Model ve efor · — token/);
+      await meter.getByRole("searchbox").fill("alpha");
+      assert.match(await meter.innerText(), /4\.800 token/);
+      assert.equal(await meter.locator("details").count(), 1);
+      assert.equal(
+        await meter
+          .getByRole("table", { name: "Model ve efor toplamları" })
+          .locator("tbody tr")
+          .count(),
+        3,
+      );
+      assert.match(await meter.innerText(), /2\.400/);
+      await meter.locator("summary").click();
+      assert.equal(await meter.locator("details tbody tr").count(), 4);
+      assert.match(await meter.innerText(), /Orkestratör/);
+      await page.setViewportSize({ width: 390, height: 900 });
+      assert.ok(
+        await page
+          .locator(".meterDialog")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
       await page.keyboard.press("Escape");
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
@@ -134,7 +242,7 @@ async function check() {
       await page.close();
     }
     console.log(
-      "Geçti · 1/2/5/20 alt ajan, grafik, filtre, geçmiş, tekrar, görev penceresi, mobil ve masaüstü",
+      "Geçti · 1/2/5/20 alt ajan, grafik, filtre, telemetri, model ve efor, geçmiş, tekrar, görev penceresi, mobil ve masaüstü",
     );
   } finally {
     await browser.close();
