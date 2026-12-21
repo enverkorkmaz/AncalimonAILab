@@ -12,7 +12,7 @@ Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa B
 
 ## AncalimonBrain (AvenoxBeyin V3)
 
-Yazma modunda otomatik kayıt varsayılan olarak açık. Yeni görev formundan kapatılabilir. Başarılı birleşimden sonra ana ajan ayrı bir salt okunur Codex oturumunda her katkıyı doğrular. Bu ek inceleme de kota kullanır. İnceleme sırasında ilgili kaynaklar, Git farkları ve atamalar Codex tarafından işlenir. Kasa notuna kısa katkı özetleri, dosya adları, commit kimlikleri, test özeti ve öğrenilen bilgi yazılır.
+Yazma modunda otomatik kayıt varsayılan olarak kapalı. Yeni görev formundan açılabilir. Başarılı birleşimden sonra ana ajan ayrı bir salt okunur Codex oturumunda her katkıyı doğrular. Bu ek inceleme de kota kullanır. İnceleme sırasında ilgili kaynaklar, Git farkları ve atamalar Codex tarafından işlenir. Kasa notuna kısa katkı özetleri, dosya adları, commit kimlikleri, test özeti ve öğrenilen bilgi yazılır.
 
 Sol menüdeki AvenoxBeyin bölümünden bu panelin kayıtlarını açın. Not içeriği, SHA ve makbuz kayıt anındaki kopyadır. Kasanın diğer notları listelenmez. Başarısız incelemede veya köprü sorunu olduğunda ana dal korunur. Kayıt gerekçesini okuyup Yeniden dene ile işlemi tekrarlayabilirsiniz. Yarım kalan kayıtlar servis açılışında sürdürülür. Önceki sürümün uygun görevlerinde İncele ve kaydet seçeneği vardır.
 
@@ -35,3 +35,9 @@ python server.py
 ```
 
 main.tsx ve style.css değişikliklerinden sonra npm run build çalıştır. server.py değişiklikleri için servisi yeniden başlat. HTTP ve SSE aynı kaynaktan sunulur. 127.0.0.1:8741 adresini ağ üzerinden paylaşma.
+
+## Ancalimon Orchestra v1.0
+
+Sol menüde Telemetri, GET /telemetry verisini gösterir. Lab içinde ana Codex oturumundan `py -3.12 telemetry.py --project Orchestra` ile yerel örneği güncelleyin. Terminalde gerçek oturum UUID için --session kullanın. --detail oturumları, --history SQLite geçmişini getirir. Ham istem ve çıktı telemetriye taşınmaz. Eski panelin kendi kayıtları yerel ve özel kalmalıdır.
+
+POST /runs için isteğe bağlı model, effort ve conductor (UUID) alanları vardır. parallel=true ile plan={reason, lanes} gönderilirse planlayıcı atlanır. Her görev role, task, model ve effort, yazmada ayrıca file içerir. conductor ile başlatılan görevler kalıcı Codex oturumu açar ve model ile eforu yerel turn_context üzerinden doğrular. Bağımsız eski panel modu geçicidir. Lab kılavuzu Docs/Orchestra/Kullanim.md içindedir.

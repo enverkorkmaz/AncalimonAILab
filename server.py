@@ -8,10 +8,12 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
+from uuid import UUID
 
 import uvicorn
 from integration import ALLOWED, Integration, scopes
 import memory
+import telemetry
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +24,19 @@ STATE = ROOT / ".runtime"
 STATE.mkdir(exist_ok=True)
 HOST = "127.0.0.1:8741"
 MODEL = "gpt-6.2-sol"
+AUTO_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+MODELS = {
+    "gpt-6.3-astra": AUTO_EFFORTS + ("ultra", "persistent"),
+    MODEL: AUTO_EFFORTS + ("ultra",),
+    "gpt-6-luna": AUTO_EFFORTS,
+}
+
+
+def validate_route(model, effort, *, automatic=False):
+    if not isinstance(model, str) or effort not in MODELS.get(model, ()):
+        raise ValueError("Geçersiz model veya akıl yürütme düzeyi")
+    if automatic and effort not in AUTO_EFFORTS:
+        raise ValueError("Bu düzey yalnızca açık seçimle kullanılabilir")
 
 
 def limit(name, default):
@@ -47,8 +62,8 @@ def capacity():
     return max(1, min(limit("FLEET_CONCURRENCY", 6), (os.cpu_count() or 2)-1, available))
 
 
-def validate(plan, write):
-    if not isinstance(plan, dict):
+def validate(plan, write, default_model=MODEL, *, automatic=False):
+    if not isinstance(plan, dict) or set(plan) != {"reason", "lanes"}:
         raise ValueError("Geçersiz plan")
     items = plan.get("lanes")
     if not isinstance(items, list) or not 1 <= len(items) <= (MAX_WRITERS if write else MAX_LANES):
@@ -63,8 +78,12 @@ def validate(plan, write):
     for item in items:
         check(item, "role", 48)
         task = check(item, "task", 1200)
-        if task in tasks or item.get("effort") not in ("low", "medium", "high"):
-            raise ValueError("Tekrarlanan görev veya geçersiz akıl yürütme düzeyi")
+        allowed = {"role", "task", "model", "effort"}
+        if write:
+            allowed.add("file")
+        if task in tasks or set(item) - allowed:
+            raise ValueError("Tekrarlanan görev veya geçersiz görev alanı")
+        validate_route(item.get("model", default_model), item.get("effort"), automatic=automatic)
         if write:
             check(item, "file", 48)
         tasks.add(task)
@@ -219,7 +238,7 @@ async def events():
         while True:
             if seen != revision:
                 seen = revision
-                data = json.dumps(dict(key=key, runs=runs, model=MODEL, max_lanes=MAX_LANES, max_writers=MAX_WRITERS,
+                data = json.dumps(dict(key=key, runs=runs, model=MODEL, models=MODELS, max_lanes=MAX_LANES, max_writers=MAX_WRITERS,
                                        memory=[m for r in runs if (m := memory_state(r["id"]))]))
                 yield f"id: {seen}\ndata: {data}\n\n"
             else:
@@ -285,8 +304,12 @@ async def execute(run, workspace=None):
                   f"1 to {count} independent tasks for AncalimonFleet. One for a focused job. "
                   "Use multiple only for distinct scopes. Return Turkish JSON. Short reason, roles "
                   "under 22 chars, self-contained tasks with filenames, exclusions and acceptance "
-                  "criteria. Effort low for inventory, medium for routine, high for complex or "
-                  "precision work. " + scope + " Goal: " + run["task"])
+                  "criteria. Select model and effort independently per task. Use gpt-6-luna for "
+                  "bounded extraction and checks, gpt-6.2-sol for routine engineering and reviews, "
+                  "gpt-6.3-astra for ambiguity, cross-cutting design and high-risk decisions. "
+                  "Choose low for inventory, medium for routine tasks, high for complex work, "
+                  "xhigh for difficult dependencies and max for the hardest reasoning. "
+                  "Explain choices briefly in reason. " + scope + " Goal: " + run["task"])
     if workspace:
         prompt = ("You are one authorized implementation delegate, NOT the orchestrator. "
                   "Actually edit ONLY " + run["file"] + " in this worktree. No other files, "
@@ -299,7 +322,8 @@ async def execute(run, workspace=None):
             raise RuntimeError("Codex CLI bulunamadı")
         proc = await asyncio.create_subprocess_exec(
             cli, "exec", "--skip-git-repo-check",
-            *(["--approve-for-me"] if workspace else ["--sandbox", "read-only"]), "--ephemeral",
+            *(["--approve-for-me"] if workspace else ["--sandbox", "read-only"]),
+            *([] if run.get("verify_runtime") else ["--ephemeral"]),
             "--color", "never", "--json", "-C", str(workspace or ROOT), "-m", run.get("model", MODEL),
             "-c", "model_reasoning_effort=" + run.get("effort", "medium"),
             *(["--output-schema", str(ROOT / schema)] if planner else []), "-", cwd=workspace or ROOT,
@@ -324,9 +348,17 @@ async def execute(run, workspace=None):
                 ingest(run, event)
             code = await proc.wait()
         ok = code == 0 and run.get("complete") and run["result"] and not run.get("failed")
+        if run.get("verify_runtime"):
+            actual = await asyncio.to_thread(telemetry.runtime, run.get("thread"))
+            run["verified"] = actual == (run["model"], run["effort"])
+            if actual and not run["verified"]:
+                run["observed_model"], run["observed_effort"] = actual
+            if not run["verified"]:
+                finish(run, False, "Model veya efor kaydı eksik ya da istekle uyuşmuyor.")
+                return
         if ok and planner:
             plan = json.loads(run["result"])
-            validate(plan, run.get("write"))
+            validate(plan, run.get("write"), run.get("model", MODEL), automatic=True)
             run["plan"] = plan
             run["result"] = plan["reason"]
         finish(run, ok, ("Plan hazır · " + run["result"] if planner else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
@@ -337,10 +369,11 @@ async def execute(run, workspace=None):
         finish(run, False, f"Çalışma kesildi · {type(exc).__name__} {exc}")
 
 
-def new_lane(root, lane, role, task, effort="medium"):
+def new_lane(root, lane, role, task, effort="medium", model=MODEL):
     agent = dict(id=root["id"], lane=lane, role=role, task=task,
                  start=int(time.time()*1000), status="running" if lane == "lead" else "queued",
-                 model=MODEL, effort=effort, commands=[], result="")
+                 model=model, effort=effort, commands=[], result="")
+    agent["verify_runtime"] = root.get("verify_runtime", False)
     root["lanes"].append(agent)
     emit(agent, "assign", f"{role} · {task}")
     return agent
@@ -361,6 +394,7 @@ async def dispatch(children, job):
                     finish(agent, False, "Önceki hata nedeniyle başlatılmadı")
                     return
                 last = time.monotonic()
+                agent["start"] = int(time.time()*1000)
                 agent["status"] = "running"
                 emit(agent, "start", agent["model"] + " · " + agent["effort"])
             await execute(agent, job.folder / agent["lane"] if job else None)
@@ -370,14 +404,21 @@ async def dispatch(children, job):
             group.create_task(worker(agent))
 
 
-async def fleet(root):
+async def fleet(root, supplied=None):
     try:
         job = Integration(root, emit) if root.get("write") else None
+        model = root.get("model", MODEL)
         if job:
-            job.log("stage", "Planlama · ana ajan")
-        lead = new_lane(root, "lead", "Ana ajan", root["task"])
+            job.log("stage", "Hazır plan" if supplied else "Planlama · ana ajan")
+        lead = new_lane(root, "lead", "Hazır plan" if supplied else "Ana ajan",
+                        root["task"], root.get("effort", "medium"), model)
         lead["write"] = bool(job)
-        await execute(lead)
+        if supplied is None:
+            await execute(lead)
+        else:
+            # Keep the plan record for replay and verified publication without launching a lead.
+            lead.update(supplied=True, plan=supplied, result=supplied["reason"])
+            finish(lead, True, "Hazır plan · " + supplied["reason"])
         if lead["status"] != "done":
             finish(root, False, "Plan alınamadı. Alt ajanlar başlatılmadı.")
             return
@@ -388,7 +429,8 @@ async def fleet(root):
             job.log("stage", f"Kodlama · {len(items)} ayrı Git çalışma alanı")
         children = []
         for i, item in enumerate(items, 1):
-            a = new_lane(root, str(i), item["role"], item["task"], item["effort"])
+            a = new_lane(root, str(i), item["role"], item["task"], item["effort"],
+                         item.get("model", model))
             if job:
                 a["file"] = item["file"]
                 emit(a, "edit", "Dosya sorumluluğu · " + a["file"])
@@ -407,6 +449,8 @@ async def fleet(root):
         if ok and job and root.get("auto_memory") and memory.eligible(root):
             enqueue(root)
     except (Exception, asyncio.CancelledError) as exc:
+        if root.get("write") and root.get("candidate") and root.get("tests") == "failed":
+            root["decision"] = "rejected"
         for lane in root["lanes"]:
             if lane["status"] in ("running", "queued"):
                 finish(lane, False, "Dağıtım kesildi")
@@ -417,7 +461,11 @@ class Task(BaseModel):
     task: str = Field(min_length=3, max_length=900)
     parallel: bool = False
     write: bool = False
-    auto_memory: bool = True
+    auto_memory: bool = False
+    model: str = MODEL
+    effort: str = "medium"
+    conductor: UUID | None = None
+    plan: dict | None = None
 
 
 @app.post("/runs")
@@ -427,8 +475,26 @@ async def start(payload: Task):
         raise HTTPException(409)
     if len(payload.task.strip()) < 3 or (payload.write and not payload.parallel):
         raise HTTPException(422)
-    run = dict(id=runs[0]["id"]+1 if runs else 1, task=clean(payload.task.strip()),
+    try:
+        validate_route(payload.model, payload.effort)
+        if payload.plan is not None:
+            if not payload.parallel:
+                raise ValueError("Hazır plan için paralel çalışma gerekli")
+            validate(payload.plan, payload.write, payload.model)
+            # Redact user-supplied plan text before persistence or dispatch.
+            for item in payload.plan["lanes"]:
+                for field in ("role", "task"):
+                    item[field] = clean(item[field])
+            payload.plan["reason"] = clean(payload.plan["reason"])
+            validate(payload.plan, payload.write, payload.model)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    run = dict(model=payload.model, effort=payload.effort,
+               id=runs[0]["id"]+1 if runs else 1, task=clean(payload.task.strip()),
                status="running", start=int(time.time()*1000), events=[], commands=[], result="")
+    if payload.conductor is not None:
+        run["verify_runtime"] = True
+        run["conductor"] = str(payload.conductor)
     runs.insert(0, run)
     del runs[20:]
     if payload.parallel:
@@ -436,8 +502,13 @@ async def start(payload: Task):
     run["write"] = payload.write
     run["auto_memory"] = payload.write and payload.auto_memory
     emit(run, "system", "codex exec · " + ("kod yazma" if payload.write else "salt okunur") + " · AncalimonFleet")
-    worker = asyncio.create_task(fleet(run) if payload.parallel else execute(run))
+    worker = asyncio.create_task(fleet(run, payload.plan) if payload.parallel else execute(run))
     return {"id": run["id"]}
+
+
+@app.get("/telemetry")
+async def telemetry_summary():
+    return telemetry.summary(db)
 
 
 app.mount("/", StaticFiles(directory=ROOT / "dist", html=True))

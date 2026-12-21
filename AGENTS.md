@@ -1,6 +1,6 @@
 # Fleet proje çalışma düzeni
 
-Kullanıcı Avenox Codex Fleet çalışma biçimini istiyor. Proje ana ajanı `codex-fleet` skill'ini kullanır; görevleri bölüştürür, bağımsız çalışma alanlarını ve kabul ölçütlerini belirler, çıktıları doğrular ve birleştirir. Projeler bu dizinin ayrı alt klasörlerinde yürütülür. Yeni bir Git proje kökü oluştururken bu hafıza protokolünü kendi AGENTS.md dosyasına da aktar.
+Proje ana ajanı Avenox yaklaşımını izleyen `ancalimon-orchestra` becerisini kullanır. Yeni delegasyonlarda yalnız bağımsız codex exec süreçleri açar, her model ve efor seçimini turn_context üzerinden doğrular. Ana ajan görevleri bölüştürür, bağımsız çalışma alanlarını ve kabul ölçütlerini belirler, çıktıları doğrular ve birleştirir. Projeler bu dizinin ayrı alt klasörlerinde yürütülür. Yeni bir Git proje kökü oluştururken bu hafıza protokolünü kendi AGENTS.md dosyasına da aktar.
 
 ## İkinci beyin
 

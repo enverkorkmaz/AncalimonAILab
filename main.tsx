@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MemoryCard, Publication } from "./Memory";
-import { Brain } from "lucide-react";
+import { Telemetry } from "./Telemetry";
+import { Brain, Gauge } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -30,6 +31,7 @@ import { Team, Chart, Archive, agentsAt } from "./Fleet";
 
 type Run = {
   id: number;
+  model?: string;
   task: string;
   start: number;
   end?: number;
@@ -128,6 +130,7 @@ function Robot() {
 function App() {
   const [data, set] = useState<{
     runs: Run[];
+    models?: Record<string, string[]>;
     model: string;
     key: string;
     memory?: Publication[];
@@ -150,7 +153,9 @@ function App() {
     dialog = useRef<HTMLDialogElement>(null);
   const [write, allow] = useState(false);
   const [past, cache] = useState<Run>();
-  const [remember, auto] = useState(true),
+  const [model, setModel] = useState(""),
+    [effort, setEffort] = useState("medium");
+  const [remember, auto] = useState(false),
     [archive, setArchive] = useState<Publication[]>([]),
     [loadError, setLoadError] = useState(false);
   useEffect(() => {
@@ -287,7 +292,8 @@ function App() {
           task,
           parallel,
           write: write && parallel,
-          auto_memory: remember,
+          auto_memory: write && parallel && remember,
+          ...(model ? { model, effort } : {}),
         }),
       });
       if (!res.ok)
@@ -356,6 +362,10 @@ function App() {
             <Cpu />
             Ajanlar <span>{agents.length}</span>
           </button>
+          <button className="nav" onClick={() => open("telemetry")}>
+            <Gauge />
+            Telemetri
+          </button>
           <button className="nav memNav" onClick={() => open("memory")}>
             <Brain />
             AncalimonBrain
@@ -392,7 +402,9 @@ function App() {
             disabled={!online || busy}
             onClick={() => {
               allow(false);
-              auto(true);
+              auto(false);
+              setModel(data.models?.[data.model] ? data.model : "");
+              setEffort("medium");
               edit(sample);
               alert("");
               open("task");
@@ -415,6 +427,13 @@ function App() {
               aria-label="AncalimonBrain"
             >
               <Brain />
+            </button>
+            <button
+              className="mobile meterLink"
+              aria-label="Telemetri"
+              onClick={() => open("telemetry")}
+            >
+              <Gauge />
             </button>
             <button className="mobile" onClick={() => open("history")}>
               <History />
@@ -511,7 +530,7 @@ function App() {
                       <Robot />
                     </div>
                     <b>Codex · 01</b>
-                    <small>{data.model || "Codex CLI"}</small>
+                    <small>{run?.model || data.model || "Codex CLI"}</small>
                   </button>
                   <div className="wire" />
                   <button className="node" onClick={() => open("output")}>
@@ -658,16 +677,26 @@ function App() {
           </div>
         </article>
       </main>
-      <dialog ref={dialog} onClose={() => open("")}>
+      <dialog
+        className={modal === "telemetry" ? "meterDialog" : ""}
+        ref={dialog}
+        onClose={() => open("")}
+      >
         <div className="cap">
-          {modal === "memory" ? "AncalimonBrain · Panel kayıtları" : title}
+          {modal === "telemetry"
+            ? "Telemetri · Kota ve görevler"
+            : modal === "memory"
+              ? "AncalimonBrain · Panel kayıtları"
+              : title}
           <div className="push" />
           <button aria-label="Kapat" onClick={() => open("")}>
             <X />
           </button>
         </div>
         <div className="body">
-          {modal === "task" ? (
+          {modal === "telemetry" ? (
+            <Telemetry now={now} />
+          ) : modal === "task" ? (
             <>
               <label>
                 Görev
@@ -677,6 +706,37 @@ function App() {
                   onChange={(e) => edit(e.target.value)}
                 />
               </label>
+              {data.models?.[model] && (
+                <div className="modelPicker">
+                  <label>
+                    {parallel ? "Planlayıcı modeli" : "Ajan modeli"}
+                    <select
+                      value={model}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setModel(next);
+                        if (!data.models[next].includes(effort))
+                          setEffort("medium");
+                      }}
+                    >
+                      {Object.keys(data.models).map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Efor
+                    <select
+                      value={effort}
+                      onChange={(e) => setEffort(e.target.value)}
+                    >
+                      {data.models[model].map((e) => (
+                        <option key={e}>{e}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
               <label className="choice">
                 <input
                   type="checkbox"
@@ -713,7 +773,7 @@ function App() {
                   gönderilmez.
                 </p>
               ) : (
-                <p>AncalimonFleet · {data.model} · Salt okunur</p>
+                <p>AncalimonFleet · {model || data.model} · Salt okunur</p>
               )}
               <p>
                 {parallel
@@ -722,7 +782,7 @@ function App() {
                         (write ? data.max_writers : data.max_lanes) +
                         " alt ajan. "
                       : "") +
-                    "Planlama ve her alt görev ayrı bir Codex oturumu kullanır." +
+                    "Alt ajanların modelini ve eforunu planlayıcı seçer. Planlama ve her alt görev ayrı bir Codex oturumu kullanır." +
                     (write && remember
                       ? " Kayıt öncesi inceleme de kota kullanır."
                       : "")
@@ -783,7 +843,7 @@ function App() {
             <>
               <Robot />
               <h2>Codex · 01</h2>
-              {data.model} · {status}
+              {run?.model || data.model} · {status}
               <p>Salt okunur · AncalimonFleet</p>
               <p>Oturum · {run?.thread || "—"}</p>Çıkış tokenı ·{" "}
               {run?.usage?.output_tokens ?? "—"}
