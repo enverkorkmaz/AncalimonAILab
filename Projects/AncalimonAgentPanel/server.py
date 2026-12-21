@@ -264,6 +264,15 @@ def ingest(run, obj):
                 code = item.get("exit_code")
                 run["commands"].append(dict(command=clean(cmd), code=code))
                 emit(run, "tool" if code == 0 else "warn", f"Komut sona erdi · çıkış {code}")
+                if code != 0:
+                    output = str(item.get("aggregated_output") or "").casefold()
+                    if any(marker in output for marker in (
+                        "helper_unknown_error", "setup refresh had errors",
+                        "windows sandbox failed", "codex-windows-sandbox-setup",
+                    )):
+                        run["failed"] = True
+                        run["failure_kind"] = "windows_sandbox"
+                        emit(run, "error", "Windows sandbox başlatılamadı. Dizin izinlerini ve Codex sandbox kaydını denetleyin.")
         elif item.get("type") == "file_change":
             for change in item.get("changes", []):
                 emit(run, "edit", f"{change.get('kind')} · {change.get('path')}")
@@ -348,6 +357,9 @@ async def execute(run, workspace=None):
                 ingest(run, event)
             code = await proc.wait()
         ok = code == 0 and run.get("complete") and run["result"] and not run.get("failed")
+        if run.get("failure_kind") == "windows_sandbox":
+            finish(run, False, "Windows sandbox hatası · komut çalıştırılamadı.")
+            return
         if run.get("verify_runtime"):
             actual = await asyncio.to_thread(telemetry.runtime, run.get("thread"))
             run["verified"] = actual == (run["model"], run["effort"])

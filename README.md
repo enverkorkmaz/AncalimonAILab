@@ -8,7 +8,7 @@ Bu depoda ajanların birlikte kod geliştirmesini, sonuçların sınanmasını v
 
 | Bileşen | Bu sürümdeki kapsam |
 | --- | --- |
-| [AncalimonFleet v0.5](Projects/AncalimonAgentPanel/) | Windows üzerinde yerel Codex paneli, paralel görevler, Git worktree ve test akışı. Orchestra telemetrisi ve model seçimi. [Kaynak sürüm 44e56ab](https://github.com/enverkorkmaz/AncalimonAgentPanel/commit/44e56aba74b9692f646e455801c52f2dc3b1f0d7). |
+| [AncalimonFleet v0.5](Projects/AncalimonAgentPanel/) | Windows üzerinde yerel Codex paneli, paralel görevler, Git worktree ve test akışı. Orchestra telemetrisi ve model seçimi. [Kaynak sürüm 8127f59](https://github.com/enverkorkmaz/AncalimonAgentPanel/commit/8127f5984ee8fc37195c321bee7305b88a3edcdc). |
 | [OkxWaveLab](Projects/OkxWaveLab/) | Geliştirme aşamasındaki analiz uygulaması. Kaynak sürüm c378b49. Veri, pivot, harmonic ve web bileşenleri henüz bu sürüme girmediği için sunucu çalışmaz. |
 | [Ancalimon Orchestra v1.0](Skills/ancalimon-orchestra/SKILL.md) | Birincil Codex orkestrasyon becerisi. Önceki beceriler uyumluluk için korunuyor. |
 | AncalimonBrain | Yerel hafıza katmanı [AvenoxBeyin v3.29.0](https://github.com/avenoxai/avenoxbeyin/releases/tag/v3.29.0) kullanır. Kişisel kasa ayrı tutulur. |

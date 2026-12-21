@@ -92,6 +92,27 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(execute.await_args.args[0]["effort"], "persistent")
         self.assertFalse(s.Task(task="test", parallel=True, write=True).auto_memory)
 
+    async def test_sandbox_failure_even_when_cli_exits_zero(self):
+        proc = Mock()
+        proc.stdin.drain = AsyncMock()
+        proc.wait = AsyncMock(return_value=0)
+        proc.stdout.readline = AsyncMock(side_effect=[
+            json.dumps({"type": "item.completed", "item": {
+                "type": "command_execution", "command": "Get-Content README.md",
+                "exit_code": 1, "aggregated_output": "helper_unknown_error: setup refresh had errors"
+            }}).encode(),
+            b'{"type":"item.completed","item":{"type":"agent_message","text":"Unable to inspect files"}}',
+            b'{"type":"turn.completed"}', b""
+        ])
+        with (
+            patch.object(s.shutil, "which", return_value="codex"),
+            patch.object(s.asyncio, "create_subprocess_exec", return_value=proc),
+        ):
+            await s.start(s.Task(task="Inspect README"))
+            await s.worker
+        self.assertEqual(s.runs[0]["status"], "error")
+        self.assertEqual(s.runs[0]["failure_kind"], "windows_sandbox")
+
     async def test_runtime_mismatch(self):
         def process(*args, **kwargs):
             proc = Mock()
