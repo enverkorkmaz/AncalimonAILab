@@ -1,4 +1,6 @@
 import json
+import asyncio
+import sys
 import sqlite3
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -112,6 +114,18 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             await s.worker
         self.assertEqual(s.runs[0]["status"], "error")
         self.assertEqual(s.runs[0]["failure_kind"], "windows_sandbox")
+
+    async def test_terminate_actual_owned_subprocess(self):
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-c", "import time; time.sleep(60)",
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        try:
+            await s.terminate_owned(proc)
+            self.assertIsNotNone(proc.returncode)
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
 
     async def test_stop_only_managed_process(self):
         root = dict(id=1, task="test", status="running", events=[], commands=[])

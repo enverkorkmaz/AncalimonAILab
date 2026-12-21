@@ -35,6 +35,7 @@ async function check() {
         start: start + i,
         end: start + 3000,
         result: "Rapor",
+        can_resume: i === 1,
       }));
       run.events.splice(
         1,
@@ -62,9 +63,16 @@ async function check() {
           key: "offline",
         },
       );
+      let resumed = false;
       await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== "http://localhost:9999") return route.abort();
+        if (url.pathname === "/runs/41/agents/1/resume") {
+          assert.equal(route.request().method(), "POST");
+          assert.equal(route.request().headers()["x-fleet"], "offline");
+          resumed = true;
+          return route.fulfill({json: {id: 42}});
+        }
         if (url.pathname === "/telemetry") {
           const agent = {
             lane: "lead",
@@ -203,6 +211,8 @@ async function check() {
       const meter = page.locator(".telemetry");
       await meter.getByText("Eski ölçüm").waitFor();
       assert.match(await meter.innerText(), /Son ölçüm %73/);
+      assert.match(await meter.locator(".liveOrchestra").innerText(), /Beta/);
+      assert.match(await meter.locator(".liveOrchestra").innerText(), /Çalışıyor/);
       assert.match(await meter.innerText(), /Model ve efor · — token/);
       await meter.getByRole("searchbox").fill("alpha");
       assert.match(await meter.innerText(), /4\.800 token/);
@@ -233,6 +243,12 @@ async function check() {
         );
         await page.locator(".branch").last().click();
       }
+      await page.locator(".scrub button").last().click();
+      await page.locator("aside button").filter({ hasText: "Ajanlar" }).click();
+      await page.locator("dialog button.nav").filter({hasText: "Rol 1"}).first().click();
+      await page.getByRole("button", {name: "Oturumu sürdür"}).click();
+      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      assert.equal(resumed, true);
       await page.locator("aside button").filter({ hasText: "Geçmiş" }).click();
       await page.waitForSelector(".archive .track");
       assert.equal(await page.locator(".archive .track").count(), size + 1);

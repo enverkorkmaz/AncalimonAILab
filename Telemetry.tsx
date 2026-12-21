@@ -5,6 +5,9 @@ import "./telemetry.css";
 type Timing = { status: string; start: number | null; end: number | null };
 type Agent = Timing & {
   lane: string;
+  thread?: string | null;
+  parent?: string | null;
+  measured?: number | null;
   verified?: boolean | null;
   model: string | null;
   effort: string | null;
@@ -37,6 +40,7 @@ type Quota = {
 type Snapshot = {
   quota: { five_hour: Quota | null; weekly: Quota | null };
   runs: Run[];
+  refresh_unavailable?: number;
 };
 
 const count = (n: number | null) => n?.toLocaleString("tr-TR") ?? "—";
@@ -248,6 +252,32 @@ export function Telemetry({ now }: { now: number }) {
   const agents = runs.flatMap((r) => r.agents);
   return (
     <div className="telemetry">
+      <div className="liveOrchestra">
+        <div className="meterTools">
+          <b>Canlı Orchestra</b>
+          <span role="status">5 saniyede bir yenilenir</span>
+        </div>
+        {!!data.refresh_unavailable && (
+          <p role="alert">{data.refresh_unavailable} oturum grubu yenilenemedi.</p>
+        )}
+        {data.runs.filter(r => r.agents.some(a => a.status === "running")).map(r => (
+          <div className="liveGroup" key={r.id}>
+            <div><b>{r.project}</b><small>{r.id}</small></div>
+            {r.agents.map((a, i) => (
+              <div className="liveAgent" key={a.thread || a.lane || i}>
+                <i className={a.status} />
+                <div><b>{a.lane === "conductor" ? "Conductor" : a.lane === "lead" ? "Planlayıcı" : "Ajan " + a.lane}</b>
+                  <small>{a.model ?? "—"} · {a.effort ?? "—"}</small></div>
+                <span>{labels[a.status] ?? a.status}</span>
+                <small>{duration(a, now)} · {count(a.total)} token</small>
+              </div>
+            ))}
+          </div>
+        ))}
+        {!data.runs.some(r => r.agents.some(a => a.status === "running")) &&
+          <p>Son ölçümde çalışan ajan yok.</p>}
+        <p>Harici oturumlar kayıt üzerinden izlenir. Durdurma ve sürdürme panelin yönettiği ajan ayrıntılarındadır.</p>
+      </div>
       <div className="balances">
         <Balance title="5 saatlik kota" item={data.quota.five_hour} />
         <Balance title="Haftalık kota" item={data.quota.weekly} />
