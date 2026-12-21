@@ -22,3 +22,7 @@ Yürütücünün arka plan süreç desteğini kullan. Her sürecin tanıtıcıs�
 - Önceki işin çıkış kodu 0 veya turn.completed olsa bile başarısız araç çağrısı ve yapılmamış kabul kontrolü varsa sonucu başarılı sayma. Fleet belirli Windows sandbox hata işaretlerini görev hatası olarak kaydeder.
 - Çalışma dizini sana ait yeni bir geçici dizinde aynı izinlerle tek küçük dosya yazma sınaması yap. Orada başarının teyidi, mevcut proje dizinindeki ACL hatasının giderildiğini kanıtlamaz.
 - Fleet projesinde yeni detached Git worktree ana kullanıcıya ait olarak oluşturuldu ve gpt-6.2-sol / low ile workspace-write kısıtında gerçek dosya yazımı doğrulandı. Bu nedenle ana proje kökünün ACL sorunu varsa bile kullanıcının kendi oluşturduğu ayrık worktree'yi normal yazma akışı içinde tercih et. Git tabanını, sahipliği ve dosya farklarını doğrula. Mevcut kök ve .git sahipliği değişmedi.
+
+## v0.6 canlı panel bağlantısı
+
+Conductor büyük görev başında telemetry.py ile kendi oturumunu kaydeder. Her ayrı CLI sürecinin thread.started UUID'si görünür görünmez, çalışma tamamlanmasını beklemeden --child UUID ile ilişkilendir. Başlangıç kaydı henüz yazılmadıysa tek sonraki ölçümde tekrar dene. Model ve efor kanıtı hazır olduğunda --expect ile doğrula. Panelin Telemetri görünümü kayıtlı grupların sayaçlarını beş saniyede bir günceller. Panelin sahip olduğu kalıcı salt okunur oturumlarda ajan ayrıntısından Durdur ve Oturumu sürdür kullanılabilir. Harici oturumlar gözlem amaçlıdır. Yazma oturumunun korunmuş worktree üzerinde güvenli kurtarılması Conductor tarafından ayrı doğrulanır.

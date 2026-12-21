@@ -71,6 +71,19 @@ class Telemetry(unittest.TestCase):
         t.sync(self.db, self.home, self.root, "sample", **kwargs)
         return t.summary(self.db, NOW)
 
+    def test_live_refresh_registered_only(self):
+        self.read()
+        child, path = self.session(self.root)
+        other, _ = self.session()
+        append(path, count(30))
+        self.assertEqual(t.refresh_registered(self.db, self.home), [])
+        agents = t.summary(self.db, NOW)["runs"][0]["agents"]
+        self.assertEqual({a["thread"] for a in agents}, {self.root, child})
+        self.assertNotIn(other, {a["thread"] for a in agents})
+        before = self.db.total_changes
+        t.refresh_registered(self.db, self.home)
+        self.assertEqual(before, self.db.total_changes)
+
     def test_resume_replay_and_privacy(self):
         append(
             self.path,

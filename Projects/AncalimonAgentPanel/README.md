@@ -1,4 +1,4 @@
-# AncalimonFleet v0.5
+# AncalimonFleet v0.6
 
 Windows üzerinde Codex CLI görevlerini yöneten yerel panel. Ana ajan kapsama göre bağımsız görevler tanımlar. Ajanların komutları, dosya değişiklikleri, test sonuçları ve çalışma süreleri canlı olarak izlenir. Geçmiş çalışmalar yerel SQLite kaydından oynatılabilir.
 
@@ -117,4 +117,12 @@ Yerel Codex CLI 0.179.0-alpha.5.1 ile iki paralel salt okunur inceleme çıkış
 
 Sol menüde Telemetri, GET /telemetry verisini gösterir. Lab içinde ana Codex oturumundan `py -3.12 telemetry.py --project Orchestra` ile yerel örneği güncelleyin. Terminalde gerçek oturum UUID için --session kullanın. --detail oturumları, --history SQLite geçmişini getirir. Ham istem ve çıktı telemetriye taşınmaz. Eski panelin kendi kayıtları yerel ve özel kalmalıdır.
 
-POST /runs için isteğe bağlı model, effort ve conductor (UUID) alanları vardır. parallel=true ile plan={reason, lanes} gönderilirse planlayıcı atlanır. Her görev role, task, model ve effort, yazmada ayrıca file içerir. conductor ile başlatılan görevler kalıcı Codex oturumu açar ve model ile eforu yerel turn_context üzerinden doğrular. Bağımsız eski panel modu geçicidir. Lab kılavuzu Docs/Orchestra/Kullanim.md içindedir.
+POST /runs için isteğe bağlı model, effort ve conductor (UUID) alanları vardır. parallel=true ile plan={reason, lanes} gönderilirse planlayıcı atlanır. Her görev role, task, model ve effort, yazmada ayrıca file içerir. conductor ile başlatılan görevler kalıcı Codex oturumu açar ve model ile eforu yerel turn_context üzerinden doğrular. Yeni panel oturumları kalıcıdır. Önceki geçici kayıtlar sürdürülemez. Lab kılavuzu Docs/Orchestra/Kullanim.md içindedir.
+
+## v0.6 Canlı takip ve süreç denetimi
+
+Telemetri açıkken kayıtlı Orchestra grupları her beş saniyede artımlı olarak güncellenir. Conductor grubu başta telemetry.py ile kaydedilir. Bağımsız CLI ajanının thread.started UUID'si alınır alınmaz --child UUID ile bağlanır. Harici süreçler gözlem kapsamındadır.
+
+Ajan ayrıntısında Durdur panelin başlattığı ve hâlâ yaşayan süreçlere uygulanır. Windows süreç ağacı taskkill ile sonlandırılır. Kullanıcının durdurduğu görev, otomatik birleşime uygun değildir. Diğer bağımsız ajanlar çalışmayı sürdürebilir.
+
+Oturumu sürdür, bitmiş veya durdurulmuş kalıcı salt okunur panel oturumunun UUID, model ve eforunu doğrular ve yeni run kaydında aynı Codex oturumunu açar. Önceki geçici oturumlar, harici süreçler ve yazma oturumları bu butondan sürdürülemez. Yazma kurtarma işlemi için korunmuş worktree ve kapsamı ayrıca doğrulayın. Sunucu yeniden başlamış ve süreç çıkışı kanıtlanmamışsa devam güvenli kabul edilmez.

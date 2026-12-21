@@ -162,3 +162,15 @@ dialog.meterDialog {
     grid-template-columns: 1fr;
   }
 }
+
+.liveOrchestra { margin-bottom: 18px; }
+.liveGroup { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; }
+.liveGroup > div:first-child { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.liveAgent { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.liveAgent:last-child { border-bottom: 0; }
+.liveAgent i { width: 8px; height: 8px; border-radius: 50%; background: #ab96ff; }
+.liveAgent i.running { background: #51debb; }
+.liveAgent i.error { background: #ff8a59; }
+.liveAgent small { display: block; color: #abb5ca; overflow-wrap: anywhere; }
+.agentControls { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+@media(max-width: 550px) { .liveAgent { grid-template-columns: 10px minmax(0, 1fr) auto; } .liveAgent > small { grid-column: 2 / -1; } }

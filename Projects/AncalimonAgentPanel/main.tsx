@@ -281,6 +281,29 @@ function App() {
     if (modal) dialog.current?.showModal();
     else dialog.current?.close();
   }, [modal]);
+  async function controlAgent(action: "stop" | "resume") {
+    if (!selected || !run || playing || pending) return;
+    if (action === "stop" && !window.confirm("Bu ajan durdurulsun mu?")) return;
+    send(true);
+    alert("");
+    try {
+      const result = await fetch(
+        "/runs/" + run.id + "/agents/" + encodeURIComponent(selected.lane) + "/" + action,
+        { method: "POST", headers: { "X-Fleet": data.key } },
+      );
+      const body = await result.json();
+      if (!result.ok) throw Error(body.detail || "Ajan işlemi reddedildi.");
+      if (action === "resume") {
+        select(body.id);
+        play(null);
+        open("");
+      }
+    } catch (e) {
+      alert(String(e));
+    } finally {
+      send(false);
+    }
+  }
   async function start() {
     send(true);
     alert("");
@@ -382,7 +405,7 @@ function App() {
         <div className="foot">
           <ShieldCheck />
           {run?.write ? "Kod yazma" : "Salt okunur"}
-          <span>v0.5</span>
+          <span>v0.6</span>
         </div>
       </aside>
       <main>
@@ -821,6 +844,23 @@ function App() {
                     .join(" · ")}{" "}
                   · {selected.thread || "—"}
                 </p>
+                {selected.cancelled && <p role="status">Durdurma istendi</p>}
+                {!playing && (
+                  <div className="agentControls">
+                    {selected.can_stop && (
+                      <button className="primary" disabled={pending || !online}
+                        onClick={() => controlAgent("stop")}>Ajanı durdur</button>
+                    )}
+                    {selected.can_resume && (
+                      <button className="primary" disabled={busy || !online}
+                        onClick={() => controlAgent("resume")}>Oturumu sürdür</button>
+                    )}
+                    {run?.write && selected.status !== "running" && (
+                      <small>Yazma oturumunun worktree kurtarması gerekir.</small>
+                    )}
+                  </div>
+                )}
+                {error && <p role="alert">{error}</p>}
                 {selected.status === "done"
                   ? selected.result
                   : selected.latest?.[2]}
@@ -833,7 +873,7 @@ function App() {
             ) : (
               "Görev atanmadı"
             )
-          ) : modal === "agent" && run?.lanes ? (
+          ) : modal === "agent" && run ? (
             agents.map((a) => (
               <button className="nav" key={a.lane} onClick={() => show(a)}>
                 {a.role} · {states[a.status]} →

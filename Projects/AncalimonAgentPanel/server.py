@@ -96,6 +96,9 @@ key = secrets.token_urlsafe()
 async def lifespan(application):
     await resume_publications()
     yield
+    if worker and not worker.done():
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
     pending = list(publications.values())
     for task in pending:
         task.cancel()
@@ -108,6 +111,7 @@ db.execute("CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, data TEXT)"
 runs = [json.loads(row[0]) for row in db.execute("SELECT data FROM runs ORDER BY id DESC LIMIT 20")]
 revision = 1
 worker = None
+active_processes = {}
 publications = {}
 db.execute("CREATE TABLE IF NOT EXISTS publications (id INTEGER PRIMARY KEY, data TEXT)")
 
@@ -228,7 +232,17 @@ async def historical_run(run_id: int):
     row = db.execute("SELECT data FROM runs WHERE id=?", (run_id,)).fetchone()
     if not row:
         raise HTTPException(404)
-    return json.loads(row[0])
+    return controls(json.loads(row[0]))
+
+
+def controls(root):
+    for agent in root.get("lanes", [root]):
+        proc = active_processes.get((root["id"], agent.get("lane", "fleet")))
+        agent["can_stop"] = bool(proc and proc.returncode is None and not agent.get("cancelled"))
+        agent["can_resume"] = bool(not root.get("write") and not agent.get("supplied")
+            and agent.get("persistent") and agent.get("process_exited")
+            and agent.get("thread") and agent["status"] in ("done", "error"))
+    return root
 
 
 @app.get("/events")
@@ -238,7 +252,8 @@ async def events():
         while True:
             if seen != revision:
                 seen = revision
-                data = json.dumps(dict(key=key, runs=runs, model=MODEL, models=MODELS, max_lanes=MAX_LANES, max_writers=MAX_WRITERS,
+                snapshot = [controls(r) for r in json.loads(json.dumps(runs))]
+                data = json.dumps(dict(key=key, runs=snapshot, model=MODEL, models=MODELS, max_lanes=MAX_LANES, max_writers=MAX_WRITERS,
                                        memory=[m for r in runs if (m := memory_state(r["id"]))]))
                 yield f"id: {seen}\ndata: {data}\n\n"
             else:
@@ -251,6 +266,8 @@ def ingest(run, obj):
     typ = obj.get("type")
     if typ == "thread.started":
         run["thread"] = obj.get("thread_id")
+        if run.get("resume_from") and run["thread"] != run["resume_from"]:
+            run["failed"] = True
         emit(run, "system", "Codex oturumu açıldı")
     elif typ == "turn.started":
         emit(run, "agent", "Ajan görevi aldı")
@@ -296,7 +313,7 @@ def ingest(run, obj):
 
 async def execute(run, workspace=None):
     proc = None
-    planner = run.get("lane") == "lead"
+    planner = run.get("lane") == "lead" and not run.get("resume_from")
     prompt = ("You are a single read-only Fleet delegate. Do not delegate, use memory, "
               "change files, use network or read secrets. Inspect only project source files "
               "in current folder. Use short shell commands. Answer in Turkish in 2-4 short "
@@ -325,6 +342,10 @@ async def execute(run, workspace=None):
                   "no commits, delegation, memory, installs, network or secrets. Use apply_patch. "
                   "The parent handles Git, builds, browser tests and memory. Inspect only relevant "
                   "source. Preserve existing behavior. Report edits briefly in Turkish. Task: " + run["task"])
+    if run.get("resume_from"):
+        prompt = ("Continue the previous read-only task. No edits, delegation, network or memory. "
+                  "Report the evidence and remaining findings. Task: " + run["task"])
+    process_key = (run["id"], run.get("lane", "fleet"))
     try:
         cli = shutil.which("codex.exe") or shutil.which("codex")
         if not cli:
@@ -332,12 +353,17 @@ async def execute(run, workspace=None):
         proc = await asyncio.create_subprocess_exec(
             cli, "exec", "--skip-git-repo-check",
             *(["--approve-for-me"] if workspace else ["--sandbox", "read-only"]),
-            *([] if run.get("verify_runtime") else ["--ephemeral"]),
+
             "--color", "never", "--json", "-C", str(workspace or ROOT), "-m", run.get("model", MODEL),
             "-c", "model_reasoning_effort=" + run.get("effort", "medium"),
-            *(["--output-schema", str(ROOT / schema)] if planner else []), "-", cwd=workspace or ROOT,
+            *(["--output-schema", str(ROOT / schema)] if planner else []),
+            *(["resume", run["resume_from"]] if run.get("resume_from") else []),
+            "-", cwd=workspace or ROOT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=8*1024*1024)
+        active_processes[process_key] = proc
+        run["persistent"] = True
+        emit(run, "system", "Yönetilen Codex süreci başladı")
         proc.stdin.write(prompt.encode())
         await proc.stdin.drain()
         proc.stdin.close()
@@ -356,6 +382,10 @@ async def execute(run, workspace=None):
                     continue
                 ingest(run, event)
             code = await proc.wait()
+        run["process_exited"] = True
+        if run.get("cancelled"):
+            finish(run, False, "Ajan kullanıcı tarafından durduruldu.")
+            return
         ok = code == 0 and run.get("complete") and run["result"] and not run.get("failed")
         if run.get("failure_kind") == "windows_sandbox":
             finish(run, False, "Windows sandbox hatası · komut çalıştırılamadı.")
@@ -376,9 +406,102 @@ async def execute(run, workspace=None):
         finish(run, ok, ("Plan hazır · " + run["result"] if planner else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
     except (Exception, asyncio.CancelledError) as exc:
         if proc and proc.returncode is None:
+            try:
+                await terminate_owned(proc)
+            except (OSError, TimeoutError):
+                emit(run, "warn", "Süreç sonlandırması doğrulanamadı")
+        if proc and proc.returncode is not None:
+            run["process_exited"] = True
+        finish(run, False, "Ajan kullanıcı tarafından durduruldu." if run.get("cancelled")
+               else f"Çalışma kesildi · {type(exc).__name__} {exc}")
+    finally:
+        active_processes.pop(process_key, None)
+
+
+async def terminate_owned(proc):
+    """Terminate only a live process launched by this service."""
+    if proc.returncode is not None:
+        return
+    if os.name == "nt":
+        killer = await asyncio.create_subprocess_exec(
+            "taskkill.exe", "/PID", str(proc.pid), "/T", "/F",
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        code = await asyncio.wait_for(killer.wait(), 10)
+        if code and proc.returncode is None:
+            raise OSError("Windows süreç ağacı durdurulamadı")
+    if proc.returncode is None:
+        try:
             proc.kill()
-            await proc.wait()
-        finish(run, False, f"Çalışma kesildi · {type(exc).__name__} {exc}")
+        except ProcessLookupError:
+            pass
+    await asyncio.wait_for(proc.wait(), 10)
+
+
+def run_agent(root, lane):
+    return next((a for a in root.get("lanes", [root])
+                 if a.get("lane", "fleet") == lane), None)
+
+
+@app.post("/runs/{run_id}/agents/{lane}/stop")
+async def stop_agent(run_id: int, lane: str):
+    root = next((r for r in runs if r["id"] == run_id), None)
+    agent = run_agent(root, lane) if root else None
+    proc = active_processes.get((run_id, lane))
+    if not agent or agent["status"] != "running" or not proc or proc.returncode is not None:
+        raise HTTPException(409, "Durdurulabilecek etkin panel süreci yok")
+    if agent.get("cancelled"):
+        raise HTTPException(409, "Durdurma zaten istendi")
+    agent["cancelled"] = True
+    emit(agent, "warn", "Kullanıcı ajanı durduruyor")
+    try:
+        await terminate_owned(proc)
+    except (OSError, TimeoutError):
+        agent["cancelled"] = False
+        emit(agent, "warn", "Süreç sonlandırması doğrulanamadı")
+        raise HTTPException(409, "Sonlandırma doğrulanamadı")
+    return {"id": run_id, "lane": lane}
+
+
+@app.post("/runs/{run_id}/agents/{lane}/resume")
+async def resume_agent(run_id: int, lane: str):
+    global worker
+    if worker and not worker.done():
+        raise HTTPException(409, "Önce etkin görev tamamlanmalı")
+    root = await historical_run(run_id)
+    agent = run_agent(root, lane)
+    if (not agent or root.get("write") or agent.get("supplied")
+            or agent.get("status") not in ("done", "error")
+            or not agent.get("persistent") or not agent.get("process_exited")
+            or not telemetry.uid(agent.get("thread"))):
+        raise HTTPException(409, "Bu oturum güvenli salt okunur devam için uygun değil")
+    model, effort = agent.get("model"), agent.get("effort")
+    try:
+        validate_route(model, effort)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    actual = await asyncio.to_thread(telemetry.runtime, agent["thread"])
+    if actual != (model, effort):
+        raise HTTPException(409, "Oturum model ve eforu doğrulanamadı")
+    # Await above may yield to another request. Recheck before reserving the worker.
+    if worker and not worker.done():
+        raise HTTPException(409, "Başka bir görev başladı")
+    latest = runs[0]["id"] if runs else 0
+    for (raw,) in db.execute("SELECT data FROM runs WHERE id > ?", (run_id,)):
+        existing = json.loads(raw)
+        for prior in existing.get("lanes", [existing]):
+            if prior.get("resume_from") == agent["thread"] and prior["id"] > run_id:
+                raise HTTPException(409, "En son devam kaydını kullanın")
+    run = dict(id=latest+1, task=agent["task"], model=model, effort=effort,
+               status="running", start=int(time.time()*1000), events=[], commands=[],
+               result="", resume_from=agent["thread"], resumed_run=run_id,
+               verify_runtime=True, write=False)
+    if root.get("conductor"):
+        run["conductor"] = root["conductor"]
+    runs.insert(0, run)
+    del runs[20:]
+    emit(run, "system", "Codex oturumu UUID ile sürdürülüyor")
+    worker = asyncio.create_task(execute(run))
+    return {"id": run["id"]}
 
 
 def new_lane(root, lane, role, task, effort="medium", model=MODEL):
@@ -400,9 +523,9 @@ async def dispatch(children, job):
         nonlocal last
         async with slots:
             async with start_lock:
-                if last is not None and not any(a["status"] == "error" for a in children):
+                if last is not None and not any(a["status"] == "error" and not a.get("cancelled") for a in children):
                     await asyncio.sleep(max(0, 2 - (time.monotonic() - last)))
-                if any(a["status"] == "error" for a in children):
+                if any(a["status"] == "error" and not a.get("cancelled") for a in children):
                     finish(agent, False, "Önceki hata nedeniyle başlatılmadı")
                     return
                 last = time.monotonic()
@@ -518,9 +641,30 @@ async def start(payload: Task):
     return {"id": run["id"]}
 
 
+telemetry_refresh_lock = asyncio.Lock()
+telemetry_refreshed = 0.0
+telemetry_unavailable = []
+
+
+def refresh_live_telemetry():
+    with sqlite3.connect(STATE / "fleet.db", timeout=5) as connection:
+        return telemetry.refresh_registered(connection, telemetry.home())
+
+
 @app.get("/telemetry")
 async def telemetry_summary():
-    return telemetry.summary(db)
+    global telemetry_refreshed, telemetry_unavailable
+    # Refresh registered sessions while the live view is open. Use a separate
+    # connection so filesystem scanning never blocks the SSE event loop.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='orchestra_sessions'").fetchone():
+        async with telemetry_refresh_lock:
+            if time.monotonic() - telemetry_refreshed >= 5:
+                try:
+                    telemetry_unavailable = await asyncio.to_thread(refresh_live_telemetry)
+                except (OSError, sqlite3.Error):
+                    telemetry_unavailable = ["unavailable"]
+                telemetry_refreshed = time.monotonic()
+    return {**telemetry.summary(db), "refresh_unavailable": len(telemetry_unavailable)}
 
 
 app.mount("/", StaticFiles(directory=ROOT / "dist", html=True))
