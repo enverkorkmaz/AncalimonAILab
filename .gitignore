@@ -1,0 +1,16 @@
+/Brain/
+/Fleet/
+/Docs/Archive/
+/Projects/_okx-fleet/
+/Research/avenoxbeyin-source/
+**/.runtime/
+**/.codex/
+**/.env*
+*.db*
+*.sqlite*
+*.pem
+*.key
+*.log
+__pycache__/
+node_modules/
+dist/

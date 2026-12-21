@@ -1,0 +1,37 @@
+# AncalimonFleet v0.5
+
+Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa Baslat.cmd ile başlat. Aynı anda tek sunucu çalıştır. Komut penceresinde Ctrl+C servisi durdurur.
+
+- Yeni görev menüsünde ekip modu varsayılandır. Ana ajan kapsamı değerlendirerek bir veya daha fazla bağımsız görev tanımlar. Her görev ayrı kota kullanır. [Sınırlar ve kuyruk](README.md#dinamik-görev-dağılımı). Seçimi kaldırarak tek ajan çalıştırabilirsin. Tek seferde bir ana görev kabul edilir. Çalışma klasörü AncalimonAgentPanel'tir.
+- Haritadaki rolü veya grafik açıklamasını seçerek olayları süz. Sağdaki kartlar görev, komutlar ve tam raporu açar. Grafik son 60 saniyede saniye başına olay sayısını gösterir. Alt şeritler ajan çalışma aralıklarıdır. Çizginin sıfırda olması ajanın kapandığı anlamına gelmez.
+- Geçmiş ekranında her görev kendi süresine ölçeklenir. İlk kayıttan bugüne oynatma, panelin SQLite kayıtlarını sırayla açar. Bekleme aralarını atlar. Olay zamanı kaydırıcısı ve duraklatma tek görev içinde çalışır. Harici oturumlar ve panel kurulmadan önceki çalışmalar dahil değildir.
+- Olay günlüğü komutları ve çıkış kodlarını gösterir. Rapor kartı tam yanıtı açar. Tamamlandı durumu CLI çalışmasının bittiğini gösterir. Ajanın iddiaları ayrıca doğrulanmalıdır.
+- Tekrar oynat, kayıttaki olayları 850 ms arayla gösterir. Yeni bir istek göndermez. Sayacı olayların gerçek zaman damgaları belirler.
+- Son 20 görev kenar çubuğunda, tüm görevler Geçmiş ekranında görünür. Yeni görevlerde son 500 olay saklanır. SQLite geçmişi .runtime/fleet.db dosyasında yerel olarak saklanır. Bu dizini paylaşma. İstemlere özel bilgi yazma. Maskeleme sınırlıdır. Codex CLI model erişimi için ağ kullanır.
+- Görev iptali ve başka projeler desteklenmez. Ana çalışma süre sınırı süreç başına 10 dakikadır.
+
+## AncalimonBrain (AvenoxBeyin V3)
+
+Yazma modunda otomatik kayıt varsayılan olarak açık. Yeni görev formundan kapatılabilir. Başarılı birleşimden sonra ana ajan ayrı bir salt okunur Codex oturumunda her katkıyı doğrular. Bu ek inceleme de kota kullanır. İnceleme sırasında ilgili kaynaklar, Git farkları ve atamalar Codex tarafından işlenir. Kasa notuna kısa katkı özetleri, dosya adları, commit kimlikleri, test özeti ve öğrenilen bilgi yazılır.
+
+Sol menüdeki AvenoxBeyin bölümünden bu panelin kayıtlarını açın. Not içeriği, SHA ve makbuz kayıt anındaki kopyadır. Kasanın diğer notları listelenmez. Başarısız incelemede veya köprü sorunu olduğunda ana dal korunur. Kayıt gerekçesini okuyup Yeniden dene ile işlemi tekrarlayabilirsiniz. Yarım kalan kayıtlar servis açılışında sürdürülür. Önceki sürümün uygun görevlerinde İncele ve kaydet seçeneği vardır.
+
+Varsayılan CLI yolu D:/codex/AncalimonAILab/Brain/beyin.py. Başka bir kurulumda AVENOX_BEYIN_CLI değişkenini mutlak yola ayarlayın. Projenin resmi Codex köprüsüne bağlı olması gerekir. Köprü oturumu, yazma kanıtı ve geri okunan içerik doğrulanmadan kayıt başarılı sayılmaz.
+
+## Kod yazma
+Yeni görev ekranında ekip ve kod yazma seçeneklerini işaretleyin. İzinli dosyalarda yapılacak somut değişiklikleri tanımlayın. Kapsam main.tsx, Fleet.tsx, style.css, fleet.css ve server.py ile sınırlıdır. Her ajan tek bir dosyada çalışır. Otomatik izin incelemesi kullanılır. Yalnız güvendiğiniz görevleri çalıştırın.
+
+Ana denetleyici temiz main dalını temel alır. Her çalışma alanından gelen farkları denetler, ayrı ayrı commit eder ve geçici dalda birleştirir. Git farkı, Python sözdizimi, TypeScript, Vite ve Edge arayüz testleri geçerse main yalnız ileri alınır. Bu kontroller her özelliğin işlevsel doğruluğunu garanti etmez. Testler başarısız olursa inceleme için çalışma alanları korunur. Panel yayını ve GitHub push ayrı işlemlerdir. Birleştirme sonrası npm run build çalıştırın. Sunucu kodu değiştiyse servisi yeniden başlatın.
+
+## Kurulum ve geliştirme
+
+Python 3.12, Node.js 24 ve oturumu açılmış Codex CLI ile proje kökünde çalıştır.
+
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+python server.py
+```
+
+main.tsx ve style.css değişikliklerinden sonra npm run build çalıştır. server.py değişiklikleri için servisi yeniden başlat. HTTP ve SSE aynı kaynaktan sunulur. 127.0.0.1:8741 adresini ağ üzerinden paylaşma.
