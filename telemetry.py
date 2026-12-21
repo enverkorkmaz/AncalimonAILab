@@ -431,6 +431,7 @@ def summary(db, now=None, focus=None):
                 for a in r.get("lanes", [r])
                 if not a.get("supplied") and uid(a.get("thread")) not in tracked
             ]
+            tracked.update(a["thread"] for a in agents if a["thread"])
             result.append(
                 {
                     "id": str(r["id"]),

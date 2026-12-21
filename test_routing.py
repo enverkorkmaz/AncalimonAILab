@@ -25,7 +25,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         db = sqlite3.connect(":memory:")
         self.addCleanup(db.close)
         db.execute("CREATE TABLE runs (id INTEGER PRIMARY KEY, data TEXT)")
-        self.enterContext(patch.multiple(s, runs=[], worker=None, db=db))
+        self.enterContext(patch.multiple(s, runs=[], worker=None, db=db, active_processes={}))
 
     def test_routes_and_schema(self):
         for model, count in [(ASTRA, 7), (SOL, 6), (LUNA, 5)]:
@@ -113,6 +113,66 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.runs[0]["status"], "error")
         self.assertEqual(s.runs[0]["failure_kind"], "windows_sandbox")
 
+    async def test_stop_only_managed_process(self):
+        root = dict(id=1, task="test", status="running", events=[], commands=[])
+        s.runs.append(root)
+        s.emit(root, "system", "start")
+        with self.assertRaises(s.HTTPException):
+            await s.stop_agent(1, "fleet")
+        proc = Mock(returncode=None)
+        s.active_processes[(1, "fleet")] = proc
+        with patch.object(s, "terminate_owned", new=AsyncMock()) as stop:
+            await s.stop_agent(1, "fleet")
+            stop.assert_awaited_once_with(proc)
+            self.assertTrue(root["cancelled"])
+            with self.assertRaises(s.HTTPException):
+                await s.stop_agent(1, "fleet")
+
+    async def test_resume_preserves_identity_and_permissions(self):
+        thread = str(uuid4())
+        old = dict(id=1, task="read API", model=SOL, effort="low", status="error",
+                   events=[], commands=[], persistent=True, process_exited=True,
+                   thread=thread, read_only=True, write=False)
+        s.runs.append(old)
+        s.emit(old, "error", "stopped")
+        def process(*args, **kwargs):
+            proc = Mock()
+            proc.stdin.drain = AsyncMock()
+            proc.wait = AsyncMock(return_value=0)
+            proc.stdout.readline = AsyncMock(side_effect=[
+                json.dumps({"type":"thread.started","thread_id":thread}).encode(),
+                b'{"type":"item.completed","item":{"type":"agent_message","text":"resumed"}}',
+                b'{"type":"turn.completed"}', b""])
+            return proc
+        with (
+            patch.object(s.shutil, "which", return_value="codex"),
+            patch.object(s.asyncio, "create_subprocess_exec", side_effect=process) as cli,
+            patch.object(s.telemetry, "runtime", return_value=(SOL, "low")),
+        ):
+            result = await s.resume_agent(1, "fleet")
+            await s.worker
+            self.assertEqual(result["id"], 2)
+            self.assertEqual(s.runs[0]["status"], "done")
+            self.assertEqual(s.runs[0]["thread"], thread)
+            self.assertEqual(cli.call_args.args[-3:], ("resume", thread, "-"))
+            self.assertIn("read-only", cli.call_args.args)
+            self.assertIn("model_reasoning_effort=low", cli.call_args.args)
+            with self.assertRaises(s.HTTPException):
+                await s.resume_agent(1, "fleet")
+
+    async def test_resume_reject_write_and_missing_session(self):
+        old = dict(id=1, task="write", status="error", write=True, events=[], commands=[],
+                   persistent=True, process_exited=True, thread=str(uuid4()))
+        s.runs.append(old)
+        s.emit(old, "error", "test")
+        with self.assertRaises(s.HTTPException):
+            await s.resume_agent(1, "fleet")
+        old["write"] = False
+        old["persistent"] = False
+        s.emit(old, "error", "test")
+        with self.assertRaises(s.HTTPException):
+            await s.resume_agent(1, "fleet")
+
     async def test_runtime_mismatch(self):
         def process(*args, **kwargs):
             proc = Mock()
@@ -176,6 +236,6 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         for call, model, effort in zip(
             cli.await_args_list, [ASTRA, ASTRA, LUNA], ["xhigh", "xhigh", "low"]
         ):
-            self.assertIn("--ephemeral", call.args)
+            self.assertNotIn("--ephemeral", call.args)
             self.assertEqual(call.args[call.args.index("-m") + 1], model)
             self.assertIn("model_reasoning_effort=" + effort, call.args)
