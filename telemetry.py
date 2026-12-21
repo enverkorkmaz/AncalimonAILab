@@ -312,6 +312,22 @@ def sync(db, directory, root, project, children=(), discover=False):
                 raise ValueError("Concurrent sync, refresh again")
 
 
+def refresh_registered(db, directory):
+    """Refresh only previously registered Orchestra groups, including new linked children."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='orchestra_sessions'").fetchone():
+        return []
+    roots = [r[0] for r in db.execute(
+        "SELECT DISTINCT root FROM orchestra_sessions"
+    )]
+    unavailable = []
+    for root in roots:
+        try:
+            sync(db, directory, root, None, discover=True)
+        except (OSError, ValueError, sqlite3.Error):
+            unavailable.append(root)
+    return unavailable
+
+
 def agent(row):
     a = {
         k: row.get(k)

@@ -518,9 +518,30 @@ async def start(payload: Task):
     return {"id": run["id"]}
 
 
+telemetry_refresh_lock = asyncio.Lock()
+telemetry_refreshed = 0.0
+telemetry_unavailable = []
+
+
+def refresh_live_telemetry():
+    with sqlite3.connect(STATE / "fleet.db", timeout=5) as connection:
+        return telemetry.refresh_registered(connection, telemetry.home())
+
+
 @app.get("/telemetry")
 async def telemetry_summary():
-    return telemetry.summary(db)
+    global telemetry_refreshed, telemetry_unavailable
+    # Refresh registered sessions while the live view is open. Use a separate
+    # connection so filesystem scanning never blocks the SSE event loop.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='orchestra_sessions'").fetchone():
+        async with telemetry_refresh_lock:
+            if time.monotonic() - telemetry_refreshed >= 5:
+                try:
+                    telemetry_unavailable = await asyncio.to_thread(refresh_live_telemetry)
+                except (OSError, sqlite3.Error):
+                    telemetry_unavailable = ["unavailable"]
+                telemetry_refreshed = time.monotonic()
+    return {**telemetry.summary(db), "refresh_unavailable": len(telemetry_unavailable)}
 
 
 app.mount("/", StaticFiles(directory=ROOT / "dist", html=True))
