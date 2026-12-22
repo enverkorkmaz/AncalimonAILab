@@ -1,0 +1,132 @@
+.app > aside {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.app aside .nav {
+  min-height: 34px;
+  padding-block: 6px;
+}
+.app aside .recent {
+  min-height: 96px;
+}
+.app .lab-dock {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.app .lab-dock .nav {
+  width: auto;
+  margin: 0;
+  padding: 6px 8px;
+  color: inherit;
+}
+.app .lab-dock .current,
+.fleet-tools .current {
+  color: var(--orange);
+  background: var(--tint);
+}
+.fleet-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 3%;
+  border-bottom: 1px solid var(--line);
+}
+.fleet-tools button {
+  font-size: 13px;
+  padding: 8px;
+  border-radius: 10px;
+}
+.fleet-tools button:hover {
+  background: var(--tint);
+}
+.fleet-tools .primary {
+  margin-left: auto;
+}
+.app .lab-detail {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  max-height: none;
+  overflow: auto;
+  background: transparent;
+  border: none;
+}
+.lab-detail .body {
+  overflow-wrap: anywhere;
+}
+.lab-detail pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  background: var(--tint);
+  padding: 14px;
+  border-radius: 12px;
+}
+.lane-events:empty:after {
+  content: "Kayıt yok.";
+  color: var(--mut);
+}
+.launcher {
+  display: grid;
+  gap: 10px;
+  white-space: normal;
+}
+.launcher label,
+.launcher select,
+.launcher .modelPicker > * {
+  min-width: 0;
+  font-size: 14px;
+}
+.launcher textarea {
+  min-height: 110px;
+  height: 15vh;
+  resize: vertical;
+}
+.launcher textarea[name="criteria"] {
+  min-height: 60px;
+  height: 8vh;
+}
+.launcher p {
+  margin: 0;
+  color: var(--mut);
+}
+.launcher select {
+  width: 100%;
+}
+.app dialog:has(.launcher) {
+  width: min(690px, 96vw);
+  max-height: 94dvh;
+}
+.app .past div {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 620px) {
+  .app .lab-dock {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .app .lab-dock .nav {
+    padding: 4px 0;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .app .fleet-tools {
+    gap: 4px;
+  }
+  .app .fleet-tools button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .app header {
+    padding-inline: 10px;
+  }
+  .app header .header-mark {
+    display: none;
+  }
+  .app .lab-detail > .body {
+    padding: 12px;
+  }
+}

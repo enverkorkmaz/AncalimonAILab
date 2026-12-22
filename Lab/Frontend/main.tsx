@@ -43,6 +43,13 @@ type Run = {
   lanes?: any[];
   write?: boolean;
   merged?: string;
+  branch?: string;
+  candidate?: string;
+  base?: string;
+  tests?: string;
+  save_summary?: boolean;
+  mode?: string;
+  verified?: boolean;
   replaying?: boolean;
   events: [number, string, string, string?][];
   commands: { command: string; code: number }[];
@@ -76,15 +83,85 @@ const names = {
 function LabMark({ className = "" }) {
   return (
     <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
-      <path fill="currentColor" d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z" />
+      <path
+        fill="currentColor"
+        d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z"
+      />
     </svg>
   );
 }
 function Robot() {
   return <LabMark className="robot" />;
 }
+import Workspaces from "./Workspaces";
+import Launcher from "./Launcher";
+import "./shell.css";
+import { LayoutDashboard, FolderGit2, BookOpen, Settings } from "lucide-react";
+const pages = {
+  overview: ["Overview", LayoutDashboard],
+  orchestra: ["Orchestra", Workflow],
+  fleet: ["Fleet", Network],
+  brain: ["Brain", Brain],
+  telemetry: ["Telemetry", Gauge],
+  projects: ["Projects", FolderGit2],
+  research: ["Research", BookOpen],
+  settings: ["Settings", Settings],
+} as const;
 function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem("ancalimon-theme") === "light" ? "light" : "dark");
+  const [hash, route] = useState(location.hash);
+  useEffect(() => {
+    function change() {
+      route(location.hash);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  const [, area, item, tab, lane, section] = hash.split("/");
+  const page = Object.hasOwn(pages, area) ? area : "overview";
+  const fleet = page === "fleet";
+  const chosen = fleet && /^\d+$/.test(item) ? Number(item) : 0;
+  const view =
+    page === "brain"
+      ? "memory"
+      : page === "telemetry"
+        ? "telemetry"
+        : fleet
+          ? item === "history"
+            ? "history"
+            : tab || ""
+          : "";
+  const go = (path: string) => {
+    location.hash = "#/" + path;
+  };
+  const select = (n: number) => go("fleet" + (n ? "/" + n : ""));
+  const [action, act] = useState("");
+
+  const open = (name: string) => {
+    if (!name || name === "task" || name === "new") act(name);
+    else if (name === "history") go("fleet/history");
+    else go("fleet/" + (run?.id || 0) + "/" + name);
+  };
+  useEffect(() => act(""), [hash]);
+  const navigation = Object.entries(pages).map(([key, [label, Icon]]) => (
+    <button
+      key={key}
+      aria-current={key === page ? "page" : undefined}
+      className={
+        "nav " +
+        (key === page ? "current " : "") +
+        (key === "brain" ? "memNav" : "")
+      }
+      onClick={() => go(key)}
+    >
+      <Icon />
+      {label}
+    </button>
+  ));
+
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("ancalimon-theme") === "light" ? "light" : "dark",
+  );
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("ancalimon-theme", theme);
@@ -103,8 +180,6 @@ function App() {
     key: "",
   });
   const [online, connect] = useState(false),
-    [chosen, select] = useState(0),
-    [modal, open] = useState(""),
     [task, edit] = useState(sample),
     [error, alert] = useState(""),
     [pending, send] = useState(false),
@@ -120,7 +195,7 @@ function App() {
     [archive, setArchive] = useState<Publication[]>([]),
     [loadError, setLoadError] = useState(false);
   useEffect(() => {
-    if (modal !== "memory" && !past) return;
+    if (view !== "memory" && !past) return;
     const controller = new AbortController();
     fetch("/memory", { signal: controller.signal })
       .then((res) => res.json())
@@ -132,18 +207,38 @@ function App() {
         if (!controller.signal.aborted) setLoadError(true);
       });
     return () => controller.abort();
-  }, [modal, data.memory, past]);
+  }, [view, data.memory, past]);
   const [parallel, mode] = useState(true),
     [filter, choose] = useState(""),
-    [detail, inspect] = useState("lead"),
     [paused, pause] = useState(false);
+  const [missing, fail] = useState(false);
+  useEffect(() => {
+    fail(false);
+    if (
+      !chosen ||
+      !online ||
+      data.runs.some((r) => r.id === chosen) ||
+      past?.id === chosen
+    )
+      return;
+    const controller = new AbortController();
+    fetch("/history/" + chosen, { signal: controller.signal })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(cache)
+      .catch(() => {
+        if (!controller.signal.aborted) fail(true);
+      });
+    return () => controller.abort();
+  }, [chosen, online, past?.id, data.runs[0]?.id]);
   const source =
     data.runs.find((r) => r.id === chosen) ||
-    (past?.id === chosen ? past : data.runs[0]);
+    (past?.id === chosen ? past : chosen ? undefined : data.runs[0]);
   function show(a) {
     if (a) {
-      inspect(a.lane);
-      open("detail");
+      go("fleet/" + run.id + "/detail/" + a.lane + "/logs");
     }
   }
   const queue = useRef<any[]>([]);
@@ -207,7 +302,7 @@ function App() {
     (total, agent) => total + agent.commands.length,
     0,
   );
-  const selected = agents.find((a) => a.lane === detail);
+  const selected = agents.find((a) => a.lane === lane);
   const events = run?.events.filter(
     (e) => !filter || (e[3] || "fleet") === filter,
   );
@@ -239,9 +334,9 @@ function App() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [run, filter]);
   useEffect(() => {
-    if (modal) dialog.current?.showModal();
+    if (action) dialog.current?.showModal();
     else dialog.current?.close();
-  }, [modal]);
+  }, [action]);
   async function controlAgent(action: "stop" | "resume") {
     if (!selected || !run || playing || pending) return;
     if (action === "stop" && !window.confirm("Bu ajan durdurulsun mu?")) return;
@@ -249,7 +344,12 @@ function App() {
     alert("");
     try {
       const result = await fetch(
-        "/runs/" + run.id + "/agents/" + encodeURIComponent(selected.lane) + "/" + action,
+        "/runs/" +
+          run.id +
+          "/agents/" +
+          encodeURIComponent(selected.lane) +
+          "/" +
+          action,
         { method: "POST", headers: { "X-Fleet": data.key } },
       );
       const body = await result.json();
@@ -286,7 +386,7 @@ function App() {
             ? "Bir çalışma zaten sürüyor."
             : "İstek reddedildi. Bağlantıyı kontrol et.",
         );
-      select(0);
+      select((await res.json()).id);
       open("");
     } catch (e) {
       alert(String(e));
@@ -311,17 +411,17 @@ function App() {
     </button>
   ));
   const title =
-    modal === "task"
+    view === "task"
       ? "Yeni görev"
-      : modal === "agent"
+      : view === "agent"
         ? "Ajan ayrıntıları"
-        : modal === "history"
+        : view === "history"
           ? "Çalışma geçmişi"
-          : modal === "cmd"
+          : view === "cmd"
             ? "Çalıştırılan komutlar"
-            : modal === "input"
+            : view === "input"
               ? "Görev tanımı"
-              : modal === "detail"
+              : view === "detail"
                 ? "Görev ve komutlar"
                 : "Ajan raporu";
   return (
@@ -333,46 +433,47 @@ function App() {
         </div>
         <section>
           <small>ÇALIŞMA ALANI</small>
-          <button className="nav current" onClick={() => select(0)}>
-            <Network />
-            Fleet
-          </button>
-          <button className="nav" onClick={() => open("agent")}>
-            <Cpu />
-            Ajanlar <span>{agents.length}</span>
-          </button>
-          <button className="nav" onClick={() => open("telemetry")}>
-            <Gauge />
-            Orchestra · Telemetri
-          </button>
-          <button className="nav memNav" onClick={() => open("memory")}>
-            <Brain />
-            Brain
-          </button>
-          <button className="nav" onClick={() => open("history")}>
-            <History />
-            Geçmiş
-          </button>
+          {navigation}
         </section>
+        {fleet && (
+          <section className="fleet-local">
+            <button className="nav" onClick={() => open("agent")}>
+              <Cpu />
+              Ajanlar
+            </button>
+            <button className="nav" onClick={() => open("history")}>
+              <History />
+              Geçmiş
+            </button>
+          </section>
+        )}
         <section className="recent">
           <small>SON GÖREVLER</small>
           {history.length ? history : <p>Henüz görev yok</p>}
         </section>
         <div className="foot">
           <ShieldCheck />
-          {run?.write ? "Kod yazma" : "Salt okunur"}
-          <span>v0.6</span>
+          {online ? "Yerel bağlantı" : "Çevrimdışı"}
+          <span>v0.2</span>
         </div>
       </aside>
       <main>
         <header>
-          <button aria-expanded={!compact} aria-label="Kenar çubuğu" onClick={() => toggle(!compact)}>
+          <button
+            aria-expanded={!compact}
+            aria-label="Kenar çubuğu"
+            onClick={() => toggle(!compact)}
+          >
             <PanelLeft />
           </button>
           <LabMark className="header-mark" /> Ancalimon AI Lab <ChevronRight />
-          <span>Fleet</span>
+          <span>{pages[page][0]}</span>
           <div className="push" />
-          <button className="theme-toggle" aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+          <button
+            className="theme-toggle"
+            aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
             {theme === "dark" ? <Sun /> : <Moon />}
           </button>
           <div className="connection" role="status" aria-live="polite">
@@ -382,301 +483,516 @@ function App() {
           <button
             className="primary"
             disabled={!online || busy}
-            onClick={() => {
-              allow(false);
-              auto(false);
-              setModel(data.models?.[data.model] ? data.model : "");
-              setEffort("medium");
-              edit(sample);
-              alert("");
-              open("task");
-            }}
+            onClick={() => open("new")}
           >
             <Plus />
             Yeni görev
           </button>
         </header>
         <nav aria-label="Lab" className="lab-dock">
-          <button onClick={() => select(0)}><Network />Fleet</button>
-          <button onClick={() => open("agent")}><Cpu />Ajanlar</button>
-          <button onClick={() => open("telemetry")}><Gauge />Orchestra</button>
-          <button onClick={() => open("memory")}><Brain />Brain</button>
-          <button onClick={() => open("history")}><History />Geçmiş</button>
+          {navigation}
         </nav>
-        <article>
-          <div className="heading">
-            <div>
-              <small>{run && id(run.id)}</small>
-              <h1>Görev akışı</h1>
-            </div>
-            <div className="push" />
-            <div className="stat">
-              <Clock3 />
-              {String(Math.floor(duration / 60)).padStart(2, "0")}:
-              {String(duration % 60).padStart(2, "0")}
-            </div>
-            <div className="badge">
-              <i className={run?.status} />
-              {status}
-            </div>
-            <div className="badge">{completedCommands} komut tamamlandı</div>
-          </div>
-          {run?.lanes ? (
-            <Team
-              run={run}
-              Robot={Robot}
-              filter={filter}
-              choose={choose}
-              show={show}
-            />
-          ) : (
-            <div className="layout">
-              <div className="canvas panel">
-                <div className="cap">
-                  <Workflow />
-                  Akış haritası
-                  <div className="push" />
-                  <span>01 ajan</span>
-                </div>
-                <div className={"graph " + (active ? "live" : "")}>
-                  <button className="node" onClick={() => open("input")}>
-                    <div className="tile">
-                      <Layers3 />
-                    </div>
-                    Görev<small>{run ? id(run.id) : "Bekliyor"}</small>
-                  </button>
-                  <div className="wire" />
-                  <button className="bot" onClick={() => open("agent")}>
-                    <div className="halo">
-                      <Robot />
-                    </div>
-                    <b>Codex · 01</b>
-                    <small>{run?.model || data.model || "Codex CLI"}</small>
-                  </button>
-                  <div className="wire" />
-                  <button className="node" onClick={() => open("output")}>
-                    <div className="tile green">
-                      <FileText />
-                    </div>
-                    Rapor
-                    <small>
-                      {!active && run?.result ? "Hazır" : "Bekliyor"}
-                    </small>
-                  </button>
-                </div>
-                <button
-                  className="prompt"
-                  onClick={() => open(run ? "input" : "task")}
-                >
-                  <Command />
-                  <span>{run?.task || "İlk inceleme görevini başlat"}</span>
-                  <ArrowUpRight />
-                </button>
+        {fleet && (
+          <nav className="fleet-tools">
+            <button onClick={() => select(chosen)}>Görev akışı</button>
+            <button onClick={() => open("agent")}>Ajanlar</button>
+            <button onClick={() => open("history")}>Geçmiş</button>
+            <button
+              className="primary"
+              disabled={!online || busy}
+              onClick={() => {
+                allow(false);
+                auto(false);
+                mode(true);
+                setModel(data.models?.[data.model] ? data.model : "");
+                setEffort("medium");
+                edit(sample);
+                alert("");
+                open("task");
+              }}
+            >
+              Manuel Fleet
+            </button>
+          </nav>
+        )}
+        {fleet && chosen > 0 && !source ? (
+          <p className="body">
+            {missing ? "Görev bulunamadı" : "Görev yükleniyor…"}
+          </p>
+        ) : fleet && !view ? (
+          <article>
+            <div className="heading">
+              <div>
+                <small>{run && id(run.id)}</small>
+                <h1>Görev akışı</h1>
               </div>
-              <div className="outputs panel">
-                <div className="cap">
-                  <Box />
-                  Çıktılar
-                  <div className="push" />
-                  <span>{bullets.length} bulgu</span>
-                </div>
-                <div className="cards">
-                  {bullets.length ? (
-                    bullets.map((v, i) => (
-                      <button
-                        key={i}
-                        onClick={() => open("output")}
-                        className="card"
-                      >
-                        <div className={"mini m" + (i % 3)}>
-                          {i % 3 === 0 ? (
-                            <Network />
-                          ) : i % 3 === 1 ? (
-                            <Terminal />
-                          ) : (
-                            <FileText />
-                          )}
-                          <small>0{i + 1}</small>
-                        </div>
-                        <div>{v}</div>
-                        <ArrowUpRight />
-                      </button>
-                    ))
-                  ) : (
-                    <div className="empty">
-                      <FileText />
-                      {active
-                        ? "Ajan inceliyor…"
-                        : run
-                          ? "Rapor alınamadı"
-                          : "Rapor burada görünecek"}
-                    </div>
-                  )}
-                </div>
-                <button className="commands" onClick={() => open("cmd")}>
-                  <Terminal />
-                  {run?.commands.length || 0} komut
-                  <ChevronRight />
-                </button>
+              <div className="push" />
+              <div className="stat">
+                <Clock3 />
+                {String(Math.floor(duration / 60)).padStart(2, "0")}:
+                {String(duration % 60).padStart(2, "0")}
               </div>
+              <div className="badge">
+                <i className={run?.status} />
+                {status}
+              </div>
+              <div className="badge">{completedCommands} komut tamamlandı</div>
             </div>
-          )}
-          {source && source.status !== "running" && (
-            <div className="scrub">
-              <button
-                onClick={() => {
-                  if (playing) pause(!paused);
-                  else {
-                    pause(false);
-                    play({ id: source.id, step: 1 });
-                  }
-                }}
-              >
-                <Play />
-                {playing ? (paused ? "Sürdür" : "Duraklat") : "Tekrar oynat"}
-              </button>
-              <input
-                type="range"
-                aria-label="Olay zamanı"
-                min={1}
-                max={source.events.length}
-                value={playing ? replay.step : source.events.length}
-                onChange={(e) => {
-                  pause(true);
-                  play({ id: source.id, step: +e.target.value });
-                }}
+            {run?.lanes ? (
+              <Team
+                run={run}
+                Robot={Robot}
+                filter={filter}
+                choose={choose}
+                show={show}
               />
-              <small>
-                {time(run.end)} · {run.events.length}/{source.events.length}
-              </small>
-              {playing && (
+            ) : (
+              <div className="layout">
+                <div className="canvas panel">
+                  <div className="cap">
+                    <Workflow />
+                    Akış haritası
+                    <div className="push" />
+                    <span>01 ajan</span>
+                  </div>
+                  <div className={"graph " + (active ? "live" : "")}>
+                    <button className="node" onClick={() => open("input")}>
+                      <div className="tile">
+                        <Layers3 />
+                      </div>
+                      Görev<small>{run ? id(run.id) : "Bekliyor"}</small>
+                    </button>
+                    <div className="wire" />
+                    <button className="bot" onClick={() => open("agent")}>
+                      <div className="halo">
+                        <Robot />
+                      </div>
+                      <b>Codex · 01</b>
+                      <small>{run?.model || data.model || "Codex CLI"}</small>
+                    </button>
+                    <div className="wire" />
+                    <button className="node" onClick={() => open("output")}>
+                      <div className="tile green">
+                        <FileText />
+                      </div>
+                      Rapor
+                      <small>
+                        {!active && run?.result ? "Hazır" : "Bekliyor"}
+                      </small>
+                    </button>
+                  </div>
+                  <button
+                    className="prompt"
+                    onClick={() => open(run ? "input" : "new")}
+                  >
+                    <Command />
+                    <span>{run?.task || "İlk inceleme görevini başlat"}</span>
+                    <ArrowUpRight />
+                  </button>
+                </div>
+                <div className="outputs panel">
+                  <div className="cap">
+                    <Box />
+                    Çıktılar
+                    <div className="push" />
+                    <span>{bullets.length} bulgu</span>
+                  </div>
+                  <div className="cards">
+                    {bullets.length ? (
+                      bullets.map((v, i) => (
+                        <button
+                          key={i}
+                          onClick={() => open("output")}
+                          className="card"
+                        >
+                          <div className={"mini m" + (i % 3)}>
+                            {i % 3 === 0 ? (
+                              <Network />
+                            ) : i % 3 === 1 ? (
+                              <Terminal />
+                            ) : (
+                              <FileText />
+                            )}
+                            <small>0{i + 1}</small>
+                          </div>
+                          <div>{v}</div>
+                          <ArrowUpRight />
+                        </button>
+                      ))
+                    ) : (
+                      <div className="empty">
+                        <FileText />
+                        {active
+                          ? "Ajan inceliyor…"
+                          : run
+                            ? "Rapor alınamadı"
+                            : "Rapor burada görünecek"}
+                      </div>
+                    )}
+                  </div>
+                  <button className="commands" onClick={() => open("cmd")}>
+                    <Terminal />
+                    {run?.commands.length || 0} komut
+                    <ChevronRight />
+                  </button>
+                </div>
+              </div>
+            )}
+            {source && source.status !== "running" && (
+              <div className="scrub">
                 <button
                   onClick={() => {
-                    queue.current = [];
-                    play(null);
+                    if (playing) pause(!paused);
+                    else {
+                      pause(false);
+                      play({ id: source.id, step: 1 });
+                    }
                   }}
                 >
-                  Bitir
+                  <Play />
+                  {playing ? (paused ? "Sürdür" : "Duraklat") : "Tekrar oynat"}
                 </button>
-              )}
-            </div>
-          )}
-          {run && <Chart run={run} now={now} filter={filter} choose={choose} />}
-          {run?.write && (
-            <section className="pipeline panel">
-              <b>
-                Entegrasyon ·{" "}
-                {run.events.filter((e) => e[1] === "stage").at(-1)?.[2] ||
-                  "Hazırlanıyor"}
-              </b>
-              <div>
-                {[
-                  "Hazırlık",
-                  "Planlama",
-                  "Kodlama",
-                  "Fark kontrolü",
-                  "Birleştirme",
-                  "Test",
-                  "Ana dala alındı",
-                ].map((x, i) => {
-                  const done = run.events.some(
-                    (e) => e[1] === "stage" && e[2].startsWith(x + " ·"),
-                  );
-                  return (
-                    <span key={i} className={done ? "reached" : ""}>
-                      {i + 1} {x}
-                    </span>
-                  );
-                })}
+                <input
+                  type="range"
+                  aria-label="Olay zamanı"
+                  min={1}
+                  max={source.events.length}
+                  value={playing ? replay.step : source.events.length}
+                  onChange={(e) => {
+                    pause(true);
+                    play({ id: source.id, step: +e.target.value });
+                  }}
+                />
+                <small>
+                  {time(run.end)} · {run.events.length}/{source.events.length}
+                </small>
+                {playing && (
+                  <button
+                    onClick={() => {
+                      queue.current = [];
+                      play(null);
+                    }}
+                  >
+                    Bitir
+                  </button>
+                )}
               </div>
-              {run.events
-                .filter((e) => ["patch", "test", "error"].includes(e[1]))
-                .map(([ts, k, v], i) => (
-                  <details key={i}>
-                    <summary>
-                      {time(ts)} · {names[k]} ·{" "}
-                      {v.split(String.fromCharCode(10))[0]}
-                    </summary>
-                    <pre>{v}</pre>
-                  </details>
-                ))}
-            </section>
-          )}
-          {run?.merged && run.status === "done" && !playing && (
-            <MemoryCard
-              item={
-                data.memory?.find((m) => m.id === run.id) ||
-                archive.find((m) => m.id === run.id)
-              }
-              runId={run.id}
-              token={data.key}
-            />
-          )}
-          <div className="panel terminal">
-            <div className="cap">
-              <Terminal />
-              Olay günlüğü
-              <div className="push" />
-              {active && !playing && (
-                <span>
-                  <Radio /> Canlı
-                </span>
-              )}
-              <span>{events?.length || 0} olay</span>
-            </div>
-            <div className="log" ref={log}>
-              {events?.map(([ts, k, v, lane], i) => (
-                <div className="line" key={i}>
-                  <time>{time(ts)}</time>
-                  <strong className={k}>{names[k]}</strong>
-                  <div>
-                    {run.lanes && (
-                      <b className="who">
-                        {lane === "lead"
-                          ? "Ana ajan"
-                          : lane === "fleet"
-                            ? "Fleet"
-                            : "Ajan " + String(lane).padStart(2, "0")}{" "}
-                        ·{" "}
-                      </b>
-                    )}
-                    {k === "patch" ? v.split(String.fromCharCode(10))[0] : v}
-                  </div>
+            )}
+            {run && (
+              <Chart run={run} now={now} filter={filter} choose={choose} />
+            )}
+            {run?.write && (
+              <section className="pipeline panel">
+                <b>
+                  Entegrasyon ·{" "}
+                  {run.events.filter((e) => e[1] === "stage").at(-1)?.[2] ||
+                    "Hazırlanıyor"}
+                </b>
+                <div>
+                  {[
+                    "Hazırlık",
+                    "Planlama",
+                    "Kodlama",
+                    "Fark kontrolü",
+                    "Birleştirme",
+                    "Test",
+                    "Ana dala alındı",
+                  ].map((x, i) => {
+                    const done = run.events.some(
+                      (e) => e[1] === "stage" && e[2].startsWith(x + " ·"),
+                    );
+                    return (
+                      <span key={i} className={done ? "reached" : ""}>
+                        {i + 1} {x}
+                      </span>
+                    );
+                  })}
                 </div>
-              )) || "Görev başlatıldığında CLI olayları burada görünecek."}
+                {run.events
+                  .filter((e) => ["patch", "test", "error"].includes(e[1]))
+                  .map(([ts, k, v], i) => (
+                    <details key={i}>
+                      <summary>
+                        {time(ts)} · {names[k]} ·{" "}
+                        {v.split(String.fromCharCode(10))[0]}
+                      </summary>
+                      <pre>{v}</pre>
+                    </details>
+                  ))}
+              </section>
+            )}
+            {run?.status === "done" &&
+              !playing &&
+              (run.save_summary
+                ? !run.write || run.merged
+                : run.merged && (!run.mode || run.mode === "fleet")) && (
+                <MemoryCard
+                  key={run.id}
+                  confirmResult={run.save_summary}
+                  item={
+                    data.memory?.find((m) => m.id === run.id) ||
+                    archive.find((m) => m.id === run.id)
+                  }
+                  runId={run.id}
+                  token={data.key}
+                />
+              )}
+            <div className="panel terminal">
+              <div className="cap">
+                <Terminal />
+                Olay günlüğü
+                <div className="push" />
+                {active && !playing && (
+                  <span>
+                    <Radio /> Canlı
+                  </span>
+                )}
+                <span>{events?.length || 0} olay</span>
+              </div>
+              <div className="log" ref={log}>
+                {events?.map(([ts, k, v, lane], i) => (
+                  <div className="line" key={i}>
+                    <time>{time(ts)}</time>
+                    <strong className={k}>{names[k]}</strong>
+                    <div>
+                      {run.lanes && (
+                        <b className="who">
+                          {lane === "lead"
+                            ? "Ana ajan"
+                            : lane === "fleet"
+                              ? "Fleet"
+                              : "Ajan " + String(lane).padStart(2, "0")}{" "}
+                          ·{" "}
+                        </b>
+                      )}
+                      {k === "patch" ? v.split(String.fromCharCode(10))[0] : v}
+                    </div>
+                  </div>
+                )) || "Görev başlatıldığında CLI olayları burada görünecek."}
+              </div>
             </div>
+          </article>
+        ) : view ? (
+          <section
+            key={hash}
+            className={
+              "lab-detail " +
+              (view === "telemetry"
+                ? "meterDialog"
+                : view === "memory"
+                  ? "brainDialog"
+                  : "")
+            }
+          >
+            <div className="cap">
+              {view === "memory" && <LabMark />}
+              {view === "telemetry"
+                ? "Telemetri · Kota ve görevler"
+                : view === "memory"
+                  ? "AncalimonBrain · Bilgi merkezi"
+                  : title}
+              <div className="push" />
+              <button
+                aria-label="Kapat"
+                onClick={() =>
+                  go(fleet ? "fleet/" + (chosen || "") : "overview")
+                }
+              >
+                <X />
+              </button>
+            </div>
+            <div className="body">
+              {view === "telemetry" ? (
+                <Telemetry now={now} />
+              ) : view === "memory" ? (
+                <BrainExplorer
+                  token={data.key}
+                  archive={archive}
+                  loadError={loadError}
+                />
+              ) : view === "history" ? (
+                <Archive pick={pick} revision={data.runs[0]?.events.length} />
+              ) : view === "detail" ? (
+                selected ? (
+                  <>
+                    <h2>{selected.role}</h2>
+                    {selected.task}
+                    <p>
+                      {[
+                        states[selected.status],
+                        selected.model,
+                        selected.effort,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}{" "}
+                      · {selected.thread || "—"}
+                    </p>
+                    {run.branch && (
+                      <p>
+                        Worktree · .runtime/{run.branch}/{selected.lane} ·{" "}
+                        {run.branch}
+                        <br />
+                        Taban {run.base} · Aday {run.candidate || "—"} · Test{" "}
+                        {run.tests || "—"} · Main {run.merged || "—"}
+                      </p>
+                    )}
+                    {selected.cancelled && (
+                      <p role="status">Durdurma istendi</p>
+                    )}
+                    {!playing && (
+                      <div className="agentControls">
+                        {selected.can_stop && (
+                          <button
+                            className="primary"
+                            disabled={pending || !online}
+                            onClick={() => controlAgent("stop")}
+                          >
+                            Ajanı durdur
+                          </button>
+                        )}
+                        {selected.can_resume && (
+                          <button
+                            className="primary"
+                            disabled={busy || !online}
+                            onClick={() => controlAgent("resume")}
+                          >
+                            Oturumu sürdür
+                          </button>
+                        )}
+                        {run?.write && selected.status !== "running" && (
+                          <small>
+                            Yazma oturumunun worktree kurtarması gerekir.
+                          </small>
+                        )}
+                      </div>
+                    )}
+                    {error && <p role="alert">{error}</p>}
+                    {selected.status === "done"
+                      ? selected.result
+                      : selected.latest?.[2]}
+                    <nav className="fleet-tools">
+                      {Object.entries({
+                        logs: "Loglar",
+                        commands: "Komutlar",
+                        diff: "Git diff",
+                        tests: "Testler",
+                      }).map(([k, v]) => (
+                        <button
+                          key={k}
+                          className={k === (section || "logs") ? "current" : ""}
+                          onClick={() =>
+                            go("fleet/" + run.id + "/detail/" + lane + "/" + k)
+                          }
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </nav>
+                    {section !== "commands" && (
+                      <div className="lane-events">
+                        {run.events
+                          .filter((e) =>
+                            section === "diff"
+                              ? e[1] === "patch"
+                              : section === "tests"
+                                ? ["test", "stage"].includes(e[1])
+                                : (e[3] || "fleet") === lane,
+                          )
+                          .map(([ts, k, v], i) => (
+                            <pre key={i}>
+                              {time(ts)} · {names[k] || k} · {v}
+                            </pre>
+                          ))}
+                      </div>
+                    )}
+                    {section === "commands" && !selected.commands.length && (
+                      <p>Komut yok.</p>
+                    )}
+                    {section === "commands" &&
+                      selected.commands.map((c, i) => (
+                        <pre key={i}>
+                          Çıkış {c.code} · {c.command}
+                        </pre>
+                      ))}
+                  </>
+                ) : (
+                  "Görev atanmadı"
+                )
+              ) : view === "agent" && run ? (
+                agents.map((a) => (
+                  <button className="nav" key={a.lane} onClick={() => show(a)}>
+                    {a.role} · {states[a.status]} →
+                  </button>
+                ))
+              ) : view === "agent" ? (
+                <>
+                  <Robot />
+                  <h2>Codex · 01</h2>
+                  {run?.model || data.model} · {status}
+                  <p>Salt okunur · AncalimonFleet</p>
+                  <p>Oturum · {run?.thread || "—"}</p>Çıkış tokenı ·{" "}
+                  {run?.usage?.output_tokens ?? "—"}
+                </>
+              ) : view === "input" ? (
+                run?.task
+              ) : view === "cmd" ? (
+                run?.commands.length ? (
+                  run.commands.map((c, i) => (
+                    <pre key={i}>
+                      Çıkış {c.code} · {c.command}
+                    </pre>
+                  ))
+                ) : (
+                  "Tamamlanmış komut yok."
+                )
+              ) : active ? (
+                "Ajan çalışıyor. Son yanıt bekleniyor."
+              ) : (
+                run?.result || "Henüz rapor yok."
+              )}
+            </div>
+          </section>
+        ) : (
+          <div className="lab-page">
+            <Workspaces
+              page={page}
+              id={item}
+              data={data}
+              online={online}
+              theme={theme}
+              setTheme={setTheme}
+              launch={() => open("new")}
+              selectRun={(r) => select(r.id)}
+            />
           </div>
-        </article>
+        )}
       </main>
-      <dialog
-        className={modal === "telemetry" ? "meterDialog" : modal === "memory" ? "brainDialog" : ""}
-        ref={dialog}
-        onClose={() => open("")}
-      >
+      <dialog ref={dialog} onCancel={() => act("")}>
         <div className="cap">
-          {modal === "memory" && <LabMark />}
-          {modal === "telemetry"
-            ? "Telemetri · Kota ve görevler"
-            : modal === "memory"
-              ? "AncalimonBrain · Bilgi merkezi"
-              : title}
+          {action === "task" ? "Manuel Fleet" : "Yeni görev"}
           <div className="push" />
-          {modal === "memory" && <button className="theme-toggle" aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? <Sun /> : <Moon />}
-          </button>}
-          <button aria-label="Kapat" onClick={() => open("")}>
+          <button aria-label="Kapat" onClick={() => act("")}>
             <X />
           </button>
         </div>
         <div className="body">
-          {modal === "telemetry" ? (
-            <Telemetry now={now} />
-          ) : modal === "task" ? (
+          {action === "new" ? (
+            <Launcher
+              token={data.key}
+              busy={busy || !online}
+              done={(id, mode) => {
+                act("");
+                go(
+                  mode === "orchestra" ? "orchestra/run-" + id : "fleet/" + id,
+                );
+              }}
+            />
+          ) : action === "task" ? (
             <>
               <label>
                 Görev
                 <textarea
-                  maxLength={900}
+                  maxLength={64000}
                   value={task}
                   onChange={(e) => edit(e.target.value)}
                 />
@@ -773,82 +1089,7 @@ function App() {
                 {parallel ? "Ekibi başlat" : "Ajanı başlat"}
               </button>
             </>
-          ) : modal === "memory" ? (
-            <BrainExplorer token={data.key} archive={archive} loadError={loadError} />
-          ) : modal === "history" ? (
-            <Archive pick={pick} revision={data.runs[0]?.events.length} />
-          ) : modal === "detail" ? (
-            selected ? (
-              <>
-                <h2>{selected.role}</h2>
-                {selected.task}
-                <p>
-                  {[states[selected.status], selected.model, selected.effort]
-                    .filter(Boolean)
-                    .join(" · ")}{" "}
-                  · {selected.thread || "—"}
-                </p>
-                {selected.cancelled && <p role="status">Durdurma istendi</p>}
-                {!playing && (
-                  <div className="agentControls">
-                    {selected.can_stop && (
-                      <button className="primary" disabled={pending || !online}
-                        onClick={() => controlAgent("stop")}>Ajanı durdur</button>
-                    )}
-                    {selected.can_resume && (
-                      <button className="primary" disabled={busy || !online}
-                        onClick={() => controlAgent("resume")}>Oturumu sürdür</button>
-                    )}
-                    {run?.write && selected.status !== "running" && (
-                      <small>Yazma oturumunun worktree kurtarması gerekir.</small>
-                    )}
-                  </div>
-                )}
-                {error && <p role="alert">{error}</p>}
-                {selected.status === "done"
-                  ? selected.result
-                  : selected.latest?.[2]}
-                {selected.commands.map((c, i) => (
-                  <pre key={i}>
-                    Çıkış {c.code} · {c.command}
-                  </pre>
-                ))}
-              </>
-            ) : (
-              "Görev atanmadı"
-            )
-          ) : modal === "agent" && run ? (
-            agents.map((a) => (
-              <button className="nav" key={a.lane} onClick={() => show(a)}>
-                {a.role} · {states[a.status]} →
-              </button>
-            ))
-          ) : modal === "agent" ? (
-            <>
-              <Robot />
-              <h2>Codex · 01</h2>
-              {run?.model || data.model} · {status}
-              <p>Salt okunur · AncalimonFleet</p>
-              <p>Oturum · {run?.thread || "—"}</p>Çıkış tokenı ·{" "}
-              {run?.usage?.output_tokens ?? "—"}
-            </>
-          ) : modal === "input" ? (
-            run?.task
-          ) : modal === "cmd" ? (
-            run?.commands.length ? (
-              run.commands.map((c, i) => (
-                <pre key={i}>
-                  Çıkış {c.code} · {c.command}
-                </pre>
-              ))
-            ) : (
-              "Tamamlanmış komut yok."
-            )
-          ) : active ? (
-            "Ajan çalışıyor. Son yanıt bekleniyor."
-          ) : (
-            run?.result || "Henüz rapor yok."
-          )}
+          ) : null}
         </div>
       </dialog>
     </div>

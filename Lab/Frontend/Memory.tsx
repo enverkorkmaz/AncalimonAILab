@@ -12,7 +12,8 @@ import "./memory.css";
 export type Publication = {
   id: number;
   status: string;
-  merged: string;
+  merged?: string;
+  confirmed?: string;
   error?: string;
   rows?: { role: string; file?: string; text: string; revision?: string }[];
   saved?: number;
@@ -39,23 +40,32 @@ export function MemoryCard({
   runId,
   token,
   refresh,
+  confirmResult,
 }: {
   item?: Publication;
   runId: number;
   token: string;
+  confirmResult?: boolean;
   refresh?: () => void;
 }) {
   const [pending, set] = useState(false),
     [error, fail] = useState("");
+  const [summary, edit] = useState("");
   async function record() {
     set(true);
     fail("");
     try {
       const response = await fetch("/memory/" + runId, {
         method: "POST",
-        headers: { "X-Fleet": token },
+        headers: { "X-Fleet": token, "Content-Type": "application/json" },
+        body: confirmResult
+          ? JSON.stringify({ summary: item?.confirmed || summary })
+          : undefined,
       });
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        fail((await response.json()).detail || "Kayıt reddedildi");
+        return;
+      }
       refresh?.();
     } catch {
       fail(
@@ -87,7 +97,9 @@ export function MemoryCard({
                 <small>
                   {r.file
                     ? r.file + " · " + r.revision?.slice(0, 9)
-                    : "Plan ve son inceleme"}
+                    : item.confirmed
+                      ? "Kullanıcı onayı"
+                      : "Plan ve son inceleme"}
                 </small>
               </div>
             ))}
@@ -106,22 +118,44 @@ export function MemoryCard({
                 ["Makbuz", item.receipt],
                 ["Olay", item.event],
                 ["Birleşik commit", item.merged],
-              ].map(([k, v]) => (
-                <React.Fragment key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </React.Fragment>
-              ))}
+              ]
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <React.Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </React.Fragment>
+                ))}
             </dl>
           </details>
         </>
       )}
       {!saved && item?.error && <p role="alert">{item.error}</p>}
       {!saved && item?.sha && <p>Not yazıldı. Makbuz onayı bekleniyor.</p>}
+      {confirmResult && !item && (
+        <label>
+          Sonucu kaynaklarıyla karşılaştırın. Yalnız doğruladığınız bulguyu ve
+          kaynak adını yazın. Gizli bilgi eklemeyin.
+          <textarea
+            value={summary}
+            maxLength={500}
+            onChange={(e) => edit(e.target.value)}
+          />
+        </label>
+      )}
       {(!item || blocked) && (
-        <button disabled={pending || !token} onClick={record}>
+        <button
+          disabled={
+            pending || !token || (confirmResult && !item && !summary.trim())
+          }
+          onClick={record}
+        >
           <RefreshCw />
-          {item ? "Yeniden dene" : "İncele ve kaydet"}
+          {item
+            ? "Yeniden dene"
+            : confirmResult
+              ? "Doğruladım, Brain’e kaydet"
+              : "İncele ve kaydet"}
         </button>
       )}
       {error && <p role="alert">{error}</p>}

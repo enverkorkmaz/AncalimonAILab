@@ -11,7 +11,7 @@ async function check() {
       const page = await browser.newPage({ serviceWorkers: "block" });
       page.setDefaultTimeout(8000);
       const errors = [];
-      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("pageerror", (e) => {console.error(e); errors.push(e.message)});
       const start = Date.now() - 5000;
       const run = {
         id: 41,
@@ -77,6 +77,7 @@ async function check() {
           resumed = true;
           return route.fulfill({json: {id: 42}});
         }
+        if (url.pathname === "/launcher") return route.fulfill({json:{models:{fixture:["medium","high"]},workspaces:{lab:"Lab",okx:"OkxWaveLab"},files:["main.tsx"]}});
         if (url.pathname === "/memory") return route.fulfill({json: []});
         if (url.pathname === "/brain/catalog") {
           assert.equal(route.request().headers()["x-fleet"], "offline");
@@ -168,6 +169,9 @@ async function check() {
         return route.fulfill({ path: file });
       });
       await page.goto("http://localhost:9999/");
+      await page.waitForSelector(".lab-page");
+      assert.equal(await page.locator(".team").count(),0);
+      await page.locator("aside").getByText("Fleet",{exact:true}).click();
       await page.waitForSelector(".team");
       assert.equal(await page.locator(".branch").count(), size);
       assert.equal(await page.locator(".feed button").count(), size + 1);
@@ -212,6 +216,17 @@ async function check() {
       await page.waitForSelector(".branch .done");
       assert.equal(await page.locator(".branch").count(), size);
       await page.click("header .primary");
+      await page.locator(".launcher").waitFor();
+      assert.equal(await page.inputValue("[name=mode]"),"orchestra");
+      await page.selectOption("[name=mode]","direct");
+      await page.fill("[name=task]","Lab ".repeat(2000));
+      assert.equal((await page.inputValue("[name=task]")).length,8000);
+      await page.getByLabel(/Kontrollü yazma/).check();
+      assert.equal(await page.inputValue("[name=merge]"),"manual");
+      await page.selectOption("[name=workspace]","okx");
+      assert.equal(await page.getByLabel(/Kontrollü yazma/).isDisabled(),true);
+      await page.keyboard.press("Escape");
+      await page.getByText("Manuel Fleet",{exact:true}).click();
       await page.waitForSelector("dialog textarea");
       const effort = page.getByLabel("Efor");
       await effort.selectOption("high");
@@ -223,7 +238,7 @@ async function check() {
         false,
       );
       await page.keyboard.press("Escape");
-      await page.locator("aside").getByText("Telemetri").click();
+      await page.locator("aside").getByText("Telemetry").click();
       const meter = page.locator(".telemetry");
       await meter.getByText("Eski ölçüm").waitFor();
       assert.match(await meter.innerText(), /Son ölçüm %73/);
@@ -250,7 +265,7 @@ async function check() {
           .locator(".meterDialog")
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       );
-      await page.keyboard.press("Escape");
+      await page.goBack();
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         assert.equal(
@@ -261,9 +276,9 @@ async function check() {
       }
       await page.locator(".scrub button").last().click();
       await page.locator("aside button").filter({ hasText: "Ajanlar" }).click();
-      await page.locator("dialog button.nav").filter({hasText: "Rol 1"}).first().click();
+      await page.locator(".lab-detail button.nav").filter({hasText: "Rol 1"}).first().click();
       await page.getByRole("button", {name: "Oturumu sürdür"}).click();
-      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      await page.waitForURL("**/#/fleet/42");
       assert.equal(resumed, true);
       await page.locator("aside button").filter({ hasText: "Geçmiş" }).click();
       await page.waitForSelector(".archive .track");
@@ -290,7 +305,7 @@ async function check() {
         await page.locator(".brain-note-body").waitFor();
         await page.setViewportSize({width:390,height:900});
         assert.ok(await page.locator(".brainDialog").evaluate(el => el.scrollWidth <= el.clientWidth));
-        await page.getByRole("button", {name:"Kapat",exact:true}).click();
+        await page.locator(".lab-detail").getByRole("button", {name:"Kapat",exact:true}).click();
         await page.setViewportSize({width:1440,height:900});
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(12, 14, 18)");
         await page.getByRole("button", {name:"Açık tema",exact:true}).click();

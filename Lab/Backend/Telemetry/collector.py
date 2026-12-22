@@ -437,6 +437,7 @@ def summary(db, now=None, focus=None):
             result.append(
                 {
                     "id": str(r["id"]),
+                    "mode": r.get("mode"),
                     "project": "OkxWaveLab" if r.get("workspace")=="okx" else "Ancalimon AI Lab",
                     "status": r["status"],
                     "start": r.get("start"),
