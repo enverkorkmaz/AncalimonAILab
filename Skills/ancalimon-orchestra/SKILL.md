@@ -24,6 +24,10 @@ Conductor ana oturumdur. Seçili model ve eforu koru. Kullanıcının işini son
 
 Basit okumada low, rutin işte medium, hassas veya zor işte high düşünülebilir. xhigh/max için ek muhakeme ihtiyacını tart. ultra ve persistent özel davranışlar için açık tercih gerektirir. Sabit yüzdeler veya dil/katman bazlı zorunlu eşlemeler kullanma.
 
+## Checkpoint
+
+Yetkili geliştirmede her çalışan küçük adımda [yerel checkpoint](references/operasyon.md#yerel-checkpoint) uygula. Luna ve Sol yalnız kendilerine ayrılan dosyaları teslim eder. Git indeksine yalnız Conductor veya Fleet denetleyicisi yazar. Panel dışında Conductor scripts/checkpoint.py ile doğrulanmış açık dosya listesini kaydeder. İndeks izni hatasında aynı işi başka modele tekrarlatma.
+
 ## Kapanış
 
 Ajanın iddiasını, gerçek dosya farkını, komut çıkışını ve kabul testini ayrı doğrula. Kapsam dışı değişiklikleri entegre etme. Birleşik sonucu yeniden test et. Gerçekten gerekirse ikinci görüş al. Bağlam veya kota daralırken kalıcı checkpoint'e başlangıç, doğrulanmış sonuç, karar, sahiplik, bekleyen işler ve güvenli devam adımını yaz. Kalıcı öğrenimleri [Brain ve ölçüm](references/kayit.md) üzerinden kaydet. Eksik kanıtları ve teslim durumunu bildir.

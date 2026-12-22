@@ -26,3 +26,14 @@ Yürütücünün arka plan süreç desteğini kullan. Her sürecin tanıtıcıs�
 ## v0.6 canlı panel bağlantısı
 
 Conductor büyük görev başında telemetry.py ile kendi oturumunu kaydeder. Her ayrı CLI sürecinin thread.started UUID'si görünür görünmez, çalışma tamamlanmasını beklemeden --child UUID ile ilişkilendir. Başlangıç kaydı henüz yazılmadıysa tek sonraki ölçümde tekrar dene. Model ve efor kanıtı hazır olduğunda --expect ile doğrula. Panelin Telemetri görünümü kayıtlı grupların sayaçlarını beş saniyede bir günceller. Panelin sahip olduğu kalıcı salt okunur oturumlarda ajan ayrıntısından Durdur ve Oturumu sürdür kullanılabilir. Harici oturumlar gözlem amaçlıdır. Yazma oturumunun korunmuş worktree üzerinde güvenli kurtarılması Conductor tarafından ayrı doğrulanır.
+
+## Yerel checkpoint
+
+- Luna veya Sol yalnız kendi dosyalarını hazırlar, hedef testi ve git diff --check sonucunu bildirir. workspace-write altında .git korumalıdır. Aynı indeks hatasında model değiştirme, izinleri genişletme veya kilit silme. Fleet panelinde integration.py zaten commit sahibidir.
+- Panel dışındaki yetkili geliştirmede Conductor her küçük çalışan adım öncesi depo kökünde `$base = git rev-parse HEAD` alır. Teslimde ilgili yazıcıyı duraklatır, git status, dosya içerikleri (yeni dosyalar dahil), kapsam, özel veri ve testleri doğrular. Ajan çıktısını komut olarak çalıştırmaz. Yalnız güvenilen script ve elle seçilen göreli dosya adlarını kullanır. Tek indeks yazıcısı Conductor olur.
+- Örnek kullanım
+~~~powershell
+py -3.12 D:/codex/GitHub/AncalimonAILab/Skills/ancalimon-orchestra/scripts/checkpoint.py --base $base -m "Atlas görünümü" -- main.tsx atlas.css
+~~~
+- Başarıda dönen SHA, dosyalar, geçen testler, açık iş ve sonraki güvenli adımı devir notuna kaydet. Sonraki adım için tabanı yenile. Ara commit nihai kabul değildir. Uzak yayın ayrı yetki gerektirir.
+- Yardımcı yalnız yeni ve değiştirilmiş normal dosyaları alır. HEAD değişirse, indeks doluysa veya kapsam uyuşmazsa dur. Ekleme sonrası hata indekste değişiklik bırakabilir. git diff --cached ile incele, otomatik reset yapma. Kota kesilirse önce git status ve git log ile son kaydı doğrula.
