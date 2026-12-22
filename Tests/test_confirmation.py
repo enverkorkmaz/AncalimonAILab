@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import AsyncMock, patch
-import memory
+from Lab.Backend.Brain import memory
 
 
 class ConfirmationTests(unittest.IsolatedAsyncioTestCase):

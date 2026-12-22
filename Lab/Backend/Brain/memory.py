@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from integration import ROOT, ALLOWED, git
+from Lab.Backend.Fleet.integration import ROOT, ALLOWED, git
 
 # The private vault is outside the public checkout. Other installations can set the CLI path.
 CLI = Path(os.environ.get("AVENOX_BEYIN_CLI", ROOT.parents[1] / "AncalimonAILab" / "Brain" / "beyin.py"))
@@ -138,7 +138,7 @@ async def review(proofs):
     raw = await invoke([cli, "exec", "--skip-git-repo-check", "--ephemeral", "--sandbox",
                         "read-only", "--json", "--color", "never", "-C", str(ROOT),
                         "-m", "gpt-6.3-astra", "-c", "model_reasoning_effort=high",
-                        "--output-schema", str(ROOT / "review.json"), "-"], prompt.encode(), timeout=240)
+                        "--output-schema", str(ROOT / "Lab/Backend/Schemas/review.json"), "-"], prompt.encode(), timeout=240)
     events = [json.loads(line) for line in raw.splitlines() if line.strip()]
     if not events or events[-1]["type"] != "turn.completed" or any(
             e["type"] in ("error", "turn.failed") for e in events):

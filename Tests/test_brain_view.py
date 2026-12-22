@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import brain_view as view
+from Lab.Backend.Brain import brain_view as view
 
 
 class SourceLinks(unittest.TestCase):

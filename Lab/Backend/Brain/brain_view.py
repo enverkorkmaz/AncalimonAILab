@@ -16,7 +16,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-from memory import CLI
+from Lab.Backend.Brain.memory import CLI
 
 ROOTS = {"knowledge", "notes"}
 COMPANION = {"Last-Session.md", "Threads.md", "Kurallar.md"}

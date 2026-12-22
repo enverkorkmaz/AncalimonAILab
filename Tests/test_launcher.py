@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-import integration
+from Lab.Backend.Fleet import integration
 from Lab.Backend import launcher
 
 with patch("sqlite3.connect", return_value=sqlite3.connect(":memory:")):

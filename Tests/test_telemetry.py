@@ -7,8 +7,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
-import integration
-import telemetry as t
+from Lab.Backend.Fleet import integration
+from Lab.Backend.Telemetry import collector as t
 
 SOL = "gpt-6.2-sol"
 AT = "2026-12-21T20:00:00Z"

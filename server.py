@@ -12,11 +12,11 @@ from typing import Literal
 from uuid import UUID
 
 import uvicorn
-from integration import ALLOWED, Integration, scopes, source_map, source_path
+from Lab.Backend.Fleet.integration import ALLOWED, Integration, scopes, source_map, source_path
 from Lab.Backend import launcher
-import memory
-import brain_view
-import telemetry
+from Lab.Backend.Brain import memory
+from Lab.Backend.Brain import brain_view
+from Lab.Backend.Telemetry import collector as telemetry
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -434,7 +434,7 @@ async def execute(run, workspace=None):
             cli, "exec", "--skip-git-repo-check", *sandbox,
             "--color", "never", "--json", "-C", str(folder), "-m", run.get("model", MODEL),
             "-c", "model_reasoning_effort=" + run.get("effort", "medium"),
-            *(["--output-schema", str(ROOT / schema)] if planner else []),
+            *(["--output-schema", str(ROOT / "Lab/Backend/Schemas" / schema)] if planner else []),
             *(["resume", run["resume_from"]] if run.get("resume_from") else []),
             "-", cwd=folder,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,

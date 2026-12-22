@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from integration import Integration, scopes
+from Lab.Backend.Fleet.integration import Integration, scopes
 
 
 class IntegrationChecks(unittest.IsolatedAsyncioTestCase):
@@ -20,7 +20,7 @@ class IntegrationChecks(unittest.IsolatedAsyncioTestCase):
                 job.test = AsyncMock(side_effect=RuntimeError("test") if cause == "test" else None)
                 job.clean_base = AsyncMock(return_value="new" if cause == "moved" else "base")
                 outputs = ["", "intermediate", "", "", "revision", "dirty" if cause == "dirty" else ""]
-                with patch("integration.git", new=AsyncMock(side_effect=outputs)) as git:
+                with patch("Lab.Backend.Fleet.integration.git", new=AsyncMock(side_effect=outputs)) as git:
                     with self.assertRaises(RuntimeError):
                         await job.merge(["first", "second"])
                     self.assertFalse(any("merge" in c.args for c in git.call_args_list))
@@ -31,7 +31,7 @@ class IntegrationChecks(unittest.IsolatedAsyncioTestCase):
         job.test = AsyncMock()
         job.clean_base = AsyncMock(return_value="base")
         outputs = ["", "intermediate", "", "", "verified", "", "", "verified", "", "", ""]
-        with patch("integration.git", new=AsyncMock(side_effect=outputs)) as git:
+        with patch("Lab.Backend.Fleet.integration.git", new=AsyncMock(side_effect=outputs)) as git:
             await job.merge(["first", "second"])
             self.assertEqual(job.test.await_count, 2)
             job.test.assert_awaited_with(job.target, "Birleşik sürüm")
@@ -44,6 +44,6 @@ class IntegrationChecks(unittest.IsolatedAsyncioTestCase):
         job.test = AsyncMock()
         job.clean_base = AsyncMock(return_value="base")
         outputs = ["", "tested", "", "", "tested", TimeoutError(), ""]
-        with patch("integration.git", new=AsyncMock(side_effect=outputs)):
+        with patch("Lab.Backend.Fleet.integration.git", new=AsyncMock(side_effect=outputs)):
             await job.merge(["first"])
         self.assertEqual(job.run["merged"], "tested")

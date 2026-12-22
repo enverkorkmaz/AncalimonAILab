@@ -45,7 +45,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
                             plan(model=model, effort=effort), False, automatic=True
                         )
         for filename in ("plan.json", "write-plan.json"):
-            lane = json.loads((s.ROOT / filename).read_text())["properties"]["lanes"][
+            lane = json.loads((s.ROOT / "Lab/Backend/Schemas" / filename).read_text())["properties"]["lanes"][
                 "items"
             ]
             self.assertIn("model", lane["required"])

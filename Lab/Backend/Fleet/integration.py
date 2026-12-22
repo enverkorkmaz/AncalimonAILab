@@ -4,7 +4,7 @@ import os
 import secrets
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[3]
 ALLOWED = {"main.tsx", "Fleet.tsx", "style.css", "fleet.css", "server.py"}
 
 
@@ -118,7 +118,8 @@ class Integration:
         self.log("test", label + " · Git farkı, Python ve TypeScript denetleniyor")
         await git(folder, "diff", "--check", self.base, "HEAD")
         await command(folder, "python" if os.name != "nt" else __import__("sys").executable,
-                      "-I", "-m", "py_compile", "server.py", "integration.py", "telemetry.py")
+                      "-I", "-m", "py_compile", "server.py", "telemetry.py",
+                      *(str(path) for path in (folder / "Lab/Backend").rglob("*.py")))
         await command(folder, "node", str(ROOT / "node_modules/typescript/bin/tsc"), "--noEmit",
                       "--target", "ES2022", "--module", "ESNext", "--moduleResolution",
                       "bundler", "--jsx", "react-jsx", "--skipLibCheck", source_path(folder, "main.tsx"))

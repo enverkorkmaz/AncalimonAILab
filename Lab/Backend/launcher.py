@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from integration import ALLOWED, ROOT, source_map, source_path
+from Lab.Backend.Fleet.integration import ALLOWED, ROOT, source_map, source_path
 
 WORKSPACES = {"lab": ROOT, "okx": ROOT / "Projects/OkxWaveLab"}
 SKILL = ROOT / "Skills/ancalimon-orchestra/SKILL.md"
