@@ -7,6 +7,7 @@ type Agent = Timing & {
   lane: string;
   thread?: string | null;
   parent?: string | null;
+  derived?: boolean;
   measured?: number | null;
   verified?: boolean | null;
   model: string | null;
@@ -191,7 +192,10 @@ function UsageTable({
                   <td>{list.length}</td>
                 )}
                 {fields.map((f) => (
-                  <td key={f}>{usage(list, f)}</td>
+                  <td key={f}>
+                    {usage(list, f)}
+                    {f === "total" && list.some((a) => a.derived) ? " *" : ""}
+                  </td>
                 ))}
                 {detail && (
                   <>
@@ -258,25 +262,48 @@ export function Telemetry({ now }: { now: number }) {
           <span role="status">5 saniyede bir yenilenir</span>
         </div>
         {!!data.refresh_unavailable && (
-          <p role="alert">{data.refresh_unavailable} oturum grubu yenilenemedi.</p>
+          <p role="alert">
+            {data.refresh_unavailable} oturum grubu yenilenemedi.
+          </p>
         )}
-        {data.runs.filter(r => r.agents.some(a => a.status === "running")).map(r => (
-          <div className="liveGroup" key={r.id}>
-            <div><b>{r.project}</b><small>{r.id}</small></div>
-            {r.agents.map((a, i) => (
-              <div className="liveAgent" key={a.thread || a.lane || i}>
-                <i className={a.status} />
-                <div><b>{a.lane === "conductor" ? "Conductor" : a.lane === "lead" ? "Planlayıcı" : "Ajan " + a.lane}</b>
-                  <small>{a.model ?? "—"} · {a.effort ?? "—"}</small></div>
-                <span>{labels[a.status] ?? a.status}</span>
-                <small>{duration(a, now)} · {count(a.total)} token</small>
+        {data.runs
+          .filter((r) => r.agents.some((a) => a.status === "running"))
+          .map((r) => (
+            <div className="liveGroup" key={r.id}>
+              <div>
+                <b>{r.project}</b>
+                <small>{r.id}</small>
               </div>
-            ))}
-          </div>
-        ))}
-        {!data.runs.some(r => r.agents.some(a => a.status === "running")) &&
-          <p>Son ölçümde çalışan ajan yok.</p>}
-        <p>Harici oturumlar kayıt üzerinden izlenir. Durdurma ve sürdürme panelin yönettiği ajan ayrıntılarındadır.</p>
+              {r.agents.map((a, i) => (
+                <div className="liveAgent" key={a.thread || a.lane || i}>
+                  <i className={a.status} />
+                  <div>
+                    <b>
+                      {a.lane === "conductor"
+                        ? "Conductor"
+                        : a.lane === "lead"
+                          ? "Planlayıcı"
+                          : "Ajan " + a.lane}
+                    </b>
+                    <small>
+                      {a.model ?? "—"} · {a.effort ?? "—"}
+                    </small>
+                  </div>
+                  <span>{labels[a.status] ?? a.status}</span>
+                  <small>
+                    {duration(a, now)} · {count(a.total)} token
+                  </small>
+                </div>
+              ))}
+            </div>
+          ))}
+        {!data.runs.some((r) =>
+          r.agents.some((a) => a.status === "running"),
+        ) && <p>Son ölçümde çalışan ajan yok.</p>}
+        <p>
+          Harici oturumlar kayıt üzerinden izlenir. Durdurma ve sürdürme panelin
+          yönettiği ajan ayrıntılarındadır.
+        </p>
       </div>
       <div className="balances">
         <Balance title="5 saatlik kota" item={data.quota.five_hour} />
@@ -328,7 +355,7 @@ export function Telemetry({ now }: { now: number }) {
       <p>
         — eksik ölçümü gösterir. Eksik değer içeren toplamlar hesaplanmaz. ✓
         oturum kaydıyla doğrulandı. Önbellek girdiye, akıl yürütme çıktıya
-        dahildir.
+        dahildir. * toplamı girdi ve çıktıdan hesaplanan kayıtları gösterir.
       </p>
       {!runs.length && (
         <span>

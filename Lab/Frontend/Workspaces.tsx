@@ -1031,7 +1031,11 @@ function OrchestraDetail({
       );
     const record = run ?? measurement!;
     const lanes = run?.lanes ?? (run ? [run] : []);
-    const conductor = run?.conductor ?? measurement?.conductor;
+    const conductor =
+      run?.conductor ??
+      measurement?.conductor ??
+      lanes.find((a) => a.lane === "lead" && !a.supplied)?.thread ??
+      (run?.mode === "orchestra" ? lanes[0]?.thread : null);
     const parentEntry = entries.find((e) => e.id === conductor);
     return (
       <>
@@ -1057,6 +1061,7 @@ function OrchestraDetail({
           <Facts
             facts={[
               ["Tür", run?.mode ?? measurement?.mode ?? "—"],
+              ["Kabul kriterleri", run?.criteria],
               ["Başlangıç", date(record.start)],
               ["Bitiş", date(record.end)],
               ["Süre", duration(record, now)],

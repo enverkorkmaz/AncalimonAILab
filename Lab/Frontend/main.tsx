@@ -829,8 +829,11 @@ function App() {
                     </p>
                     {run.branch && (
                       <p>
-                        Worktree · .runtime/{run.branch}/{selected.lane} ·{" "}
-                        {run.branch}
+                        Worktree ·{" "}
+                        {selected.lane === "lead"
+                          ? "Planlama"
+                          : ".runtime/" + run.branch + "/" + selected.lane}{" "}
+                        · {run.branch}
                         <br />
                         Taban {run.base} · Aday {run.candidate || "—"} · Test{" "}
                         {run.tests || "—"} · Main {run.merged || "—"}
@@ -859,7 +862,7 @@ function App() {
                             Oturumu sürdür
                           </button>
                         )}
-                        {run?.write && selected.status !== "running" && (
+                        {run?.write && selected.status === "error" && (
                           <small>
                             Yazma oturumunun worktree kurtarması gerekir.
                           </small>

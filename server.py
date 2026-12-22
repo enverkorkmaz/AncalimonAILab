@@ -405,7 +405,7 @@ def launcher_options():
                 workspaces={"lab":"Ancalimon AI Lab", "okx":"OkxWaveLab"})
 
 
-async def execute(run, workspace=None):
+async def execute(run, workspace=None, *, assessment=None):
     proc = None
     process_key = (run["id"], run.get("lane", "fleet"))
     managed = run.get("mode") in ("direct", "orchestra")
@@ -420,7 +420,7 @@ async def execute(run, workspace=None):
             if lead:
                 routes = {k: [e for e in levels if e in AUTO_EFFORTS]
                           for k, levels in local_models().items() if set(levels).intersection(AUTO_EFFORTS)}
-            prompt = launcher.prompt(run, folder, routes, MAX_LANES)
+            prompt = assessment or launcher.prompt(run, folder, routes, MAX_LANES)
             sandbox = ["--sandbox", "workspace-write" if workspace else "read-only"]
         else:
             folder = workspace or ROOT
@@ -485,7 +485,7 @@ async def execute(run, workspace=None):
                         launcher.check_route(routes, item.get("model"), item["effort"])
                 run["plan"] = plan
                 run["result"] = plan["reason"]
-        finish(run, ok, ("Plan hazır · " + run["result"] if "plan" in run else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
+        finish(run, ok, ("Plan hazır · " + run["result"] if lead and "plan" in run else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
     except (Exception, asyncio.CancelledError) as exc:
         if proc and proc.returncode is None:
             try:
@@ -646,6 +646,26 @@ async def fleet_lead(root, supplied, model):
         return lead["plan"]["lanes"]
 
 
+async def assess(root, children):
+    """Resume the verified planner once after successful independent work."""
+    lead = root["lanes"][0]
+    prompt = launcher.assessment(children)
+    for key in ("end","complete","process_exited","verified","usage"):
+        lead.pop(key, None)
+    lead.update(status="running", result="", resume_from=lead["thread"])
+    emit(lead,"stage","Conductor · kabul kriterleri denetleniyor")
+    await execute(lead, assessment=prompt)
+    if lead["status"] != "done":
+        return False
+    verdict = json.loads(lead["result"])
+    if (not isinstance(verdict,dict) or verdict.get("decision") not in ("accepted","rejected")
+            or not isinstance(verdict.get("summary"),str) or not verdict["summary"].strip()):
+        raise ValueError("Conductor kabul yanıtı geçersiz")
+    root["decision"] = verdict["decision"]
+    root["result"] = lead["result"] = clean(verdict["summary"],launcher.TEXT_LIMIT)
+    return root["decision"]=="accepted"
+
+
 async def fleet(root, supplied=None):
     try:
         job = Integration(root, emit) if root.get("write") else None
@@ -673,6 +693,10 @@ async def fleet(root, supplied=None):
             children.append(a)
         await dispatch(children, job)
         ok = all(a["status"] == "done" for a in children)
+        if ok and root.get("mode")=="orchestra" and not job:
+            ok = await assess(root, children)
+            finish(root, ok, "Conductor sonuçları kabul etti" if ok else "Kabul doğrulanamadı. Ajan raporları korundu.")
+            return
         if single_write:
             root["result"] = children[0]["result"]
         else:

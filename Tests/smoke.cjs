@@ -225,7 +225,8 @@ async function check() {
       assert.equal(await page.inputValue("[name=merge]"),"manual");
       await page.selectOption("[name=workspace]","okx");
       assert.equal(await page.getByLabel(/Kontrollü yazma/).isDisabled(),true);
-      await page.keyboard.press("Escape");
+      await page.locator('dialog [aria-label="Kapat"]').click();
+      await page.locator("dialog").waitFor({state:"hidden"});
       await page.getByText("Manuel Fleet",{exact:true}).click();
       await page.waitForSelector("dialog textarea");
       const effort = page.getByLabel("Efor");
@@ -237,7 +238,9 @@ async function check() {
         await page.getByLabel(/Doğrulanan katkıları/).isChecked(),
         false,
       );
+      await page.locator("dialog textarea").focus();
       await page.keyboard.press("Escape");
+      await page.locator("dialog").waitFor({state:"hidden"});
       await page.locator("aside").getByText("Telemetry").click();
       const meter = page.locator(".telemetry");
       await meter.getByText("Eski ölçüm").waitFor();
@@ -277,6 +280,14 @@ async function check() {
       await page.locator(".scrub button").last().click();
       await page.locator("aside button").filter({ hasText: "Ajanlar" }).click();
       await page.locator(".lab-detail button.nav").filter({hasText: "Rol 1"}).first().click();
+      assert.equal(await page.locator("dialog[open]").count(),0);
+      await page.waitForURL("**/#/fleet/41/detail/1/logs");
+      await page.getByText("Git diff",{exact:true}).click();
+      await page.waitForURL("**/#/fleet/41/detail/1/diff");
+      await page.goBack();
+      await page.waitForURL("**/#/fleet/41/detail/1/logs");
+      await page.goForward();
+      await page.waitForURL("**/#/fleet/41/detail/1/diff");
       await page.getByRole("button", {name: "Oturumu sürdür"}).click();
       await page.waitForURL("**/#/fleet/42");
       assert.equal(resumed, true);

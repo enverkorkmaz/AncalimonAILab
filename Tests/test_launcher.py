@@ -113,16 +113,24 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_team_uses_dispatch_and_verifies_every_session(self):
         for observed in [(LUNA, "low"), (SOL, "medium")]:
-            lead, child = reply(plan()), reply("report")
-            self.cli.side_effect = [lead, child]
-            self.runtime.side_effect = [(SOL, "medium"), observed]
+            thread = str(uuid4())
+            lead, child = reply(plan(), thread), reply("report")
+            review = reply(json.dumps(dict(decision="accepted", summary="checked")),thread)
+            self.cli.side_effect = [lead, child, review]
+            self.runtime.side_effect = [(SOL, "medium"), observed, (SOL,"medium")]
             with patch.object(s, "dispatch", wraps=s.dispatch) as dispatch:
                 root = await self.launch("orchestra", workspace="okx", criteria="cite source")
                 dispatch.assert_awaited_once()
             self.assertEqual(root["status"], "done" if observed[0] == LUNA else "error")
             self.assertTrue(root["lanes"][0]["verified"])
             self.assertEqual(root["lanes"][1]["verified"], observed[0] == LUNA)
-            self.assertIn(LUNA, self.cli.call_args.args)
+            if observed[0]==LUNA:
+                self.assertEqual(root["decision"],"accepted")
+                self.assertIn(thread,self.cli.call_args.args)
+                self.assertIn("resume",self.cli.call_args.args)
+            else:
+                review.stdin.write.assert_not_called()
+            self.assertIn(LUNA, self.cli.call_args_list[1].args)
             self.assertIn("read-only", self.cli.call_args.args)
             self.assertEqual(self.cli.call_args.kwargs["cwd"], s.ROOT / "Projects/OkxWaveLab")
             prompt = child.stdin.write.call_args.args[0].decode()
