@@ -5,6 +5,8 @@ import { Brain, Gauge } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  Sun,
+  Moon,
   Box,
   Clock3,
   Command,
@@ -128,6 +130,11 @@ function Robot() {
   );
 }
 function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem("ancalimon-theme") === "light" ? "light" : "dark");
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("ancalimon-theme", theme);
+  }, [theme]);
   const [data, set] = useState<{
     runs: Run[];
     models?: Record<string, string[]>;
@@ -373,13 +380,13 @@ function App() {
               d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z"
             />
           </svg>
-          Ancalimon<em>Fleet</em>
+          Ancalimon<em> AI Lab</em>
         </div>
         <section>
           <small>ÇALIŞMA ALANI</small>
           <button className="nav current" onClick={() => select(0)}>
             <Network />
-            Canlı panel
+            Fleet · Canlı panel
           </button>
           <button className="nav" onClick={() => open("agent")}>
             <Cpu />
@@ -387,7 +394,7 @@ function App() {
           </button>
           <button className="nav" onClick={() => open("telemetry")}>
             <Gauge />
-            Telemetri
+            Orchestra · Telemetri
           </button>
           <button className="nav memNav" onClick={() => open("memory")}>
             <Brain />
@@ -416,6 +423,9 @@ function App() {
           <FolderGit2 /> AncalimonFleet <ChevronRight />
           <span>Canlı panel</span>
           <div className="push" />
+          <button className="theme-toggle" aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </button>
           <div className="connection" role="status" aria-live="polite">
             <i className={online ? "done" : "error"} />
             {online ? "Bağlı" : "Bağlanıyor"}

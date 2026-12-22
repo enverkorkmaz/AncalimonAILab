@@ -1,6 +1,6 @@
 # Ölçüm ve kalıcı bilgi
 
-Lab kökünden `$meter='D:/codex/AncalimonAILab/Projects/AncalimonAgentPanel/telemetry.py'`. Varsayılan kök CODEX_THREAD_ID. Eksikse gerçek --session UUID ver. Kimlik uydurma.
+Lab kökünden `$meter='D:/codex/GitHub/AncalimonAILab/telemetry.py'`. Varsayılan kök CODEX_THREAD_ID. Eksikse gerçek --session UUID ver. Kimlik uydurma.
 
 ~~~powershell
 py -3.12 $meter --project Orchestra

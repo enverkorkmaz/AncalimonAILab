@@ -435,7 +435,7 @@ def summary(db, now=None, focus=None):
             result.append(
                 {
                     "id": str(r["id"]),
-                    "project": "AncalimonAgentPanel",
+                    "project": "Ancalimon AI Lab",
                     "status": r["status"],
                     "start": r.get("start"),
                     "end": r.get("end"),

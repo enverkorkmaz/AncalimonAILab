@@ -12,7 +12,7 @@ Conductor ana oturumdur. Seçili model ve eforu koru. Kullanıcının işini son
 ## Karar anları
 
 - Kapsam, risk, belirsizlik, yetki ve kanıt ihtiyacını değerlendir. Bağımsız işlerde paralellik ve başlangıç maliyetini tart. Bir sonucun diğerine girdi olduğu adımları sırala. Ortak dosya ve son entegrasyon için tek sahip belirle.
-- Büyük işe veya yeni gruba başlarken, dönüm noktalarında, hata ve kapanışta gerekirse `py -3.12 D:/codex/AncalimonAILab/Projects/AncalimonAgentPanel/telemetry.py` çalıştır. Eski veya eksik pencere güncel kota sayılmaz. Tokenları yüzdeye çevirme. Telemetri ve kota seçimi dayatmaz. Her araç çağrısında sorgulama.
+- Büyük işe veya yeni gruba başlarken, dönüm noktalarında, hata ve kapanışta gerekirse `py -3.12 D:/codex/GitHub/AncalimonAILab/telemetry.py` çalıştır. Eski veya eksik pencere güncel kota sayılmaz. Tokenları yüzdeye çevirme. Telemetri ve kota seçimi dayatmaz. Her araç çağrısında sorgulama.
 - Delege etmeden önce [operasyon](references/operasyon.md) oku. Yalnız bağımsız **codex exec** süreçleri kullan. Yerleşik alt ajan ve iç içe delegasyon başlatma. Model ID ve eforu her işte açıkça seç, gerçek turn_context ile doğrula. Standart hizmeti koru. İzin veya kota hatasında ücretli API'ye ya da başka modele otomatik geçme.
 - Her brifingde hedef, ilgili bağlam, sahip olunan ve dokunulmayacak dosyalar, kabul kanıtı ve kısa hata raporu olsun. Gereksiz geçmişi kes. Kararlar şu Avenox gözlemlerine dayanabilir, gerçek katalog ve görev önceliklidir.
 

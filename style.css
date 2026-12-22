@@ -1,15 +1,18 @@
 * {
   box-sizing: border-box;
 }
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
 body {
+  margin: 0;
+  background: light-dark(#0c0e12, #f3f5f9);
   font:
     14px/1.5 "Segoe UI",
     sans-serif;
-  color: #eff1f6;
-  --line: #292c34;
-  --mut: #9299aa;
-  --orange: #ff8054;
-  color-scheme: dark;
+  color: light-dark(#eff1f6, #333e5a);
+  --line: light-dark(#292c34, #e4e5e9);
+  --mut: light-dark(#9299aa, #555c6d);
+  --orange: light-dark(#ff8054, #bb3000);
 }
 button {
   display: flex;
@@ -58,7 +61,7 @@ time {
   display: none;
 }
 aside {
-  background: #101217;
+  background: light-dark(#101217, #f2f3f6);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -120,17 +123,17 @@ section small {
   width: 100%;
   padding: 11px 12px;
   border-radius: 8px;
-  color: #aeb5c4;
+  color: light-dark(#aeb5c4, #4b5467);
   margin-bottom: 4px;
 }
 .nav.current {
   color: var(--orange);
-  background: #30201c;
+  background: light-dark(#30201c, #f0e8e5);
 }
 .nav:hover,
 .past:hover,
 .selected {
-  background: #1c1f26;
+  background: light-dark(#1c1f26, #ebecf0);
 }
 .recent {
   overflow: auto;
@@ -159,7 +162,7 @@ section small {
 .foot {
   border-top: 1px solid var(--line);
   padding: 20px;
-  color: #a6adbb;
+  color: light-dark(#a6adbb, #4f5768);
   font-size: 13px;
 }
 header {
@@ -171,7 +174,7 @@ header svg,
 .commands,
 .cap svg,
 .prompt svg {
-  color: #9fa7b8;
+  color: light-dark(#9fa7b8, #4f586b);
 }
 header button:first-child {
   margin-right: 12px;
@@ -182,7 +185,7 @@ header button:first-child {
   font-size: 13px;
 }
 .connection {
-  color: #b1bbca;
+  color: light-dark(#b1bbca, #475468);
   margin-right: 12px;
 }
 i {
@@ -190,21 +193,21 @@ i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #8992ab;
+  background: light-dark(#8992ab, #525b73);
 }
 .done {
-  color: #67dfb1;
+  color: light-dark(#67dfb1, #219e6e);
 }
 .error,
 .warn {
-  color: #ff826b;
+  color: light-dark(#ff826b, #b41c00);
 }
 i.done {
-  background: #60dfac;
-  box-shadow: 0 0 9px #60dfac55;
+  background: light-dark(#60dfac, #20a16e);
+  box-shadow: 0 0 9px light-dark(#60dfac55, #20a16e55);
 }
 i.error {
-  background: #ff6262;
+  background: light-dark(#ff6262, #b70000);
 }
 i.running {
   background: var(--orange);
@@ -212,14 +215,14 @@ i.running {
 }
 .primary {
   padding: 9px 16px;
-  background: #ff794c;
-  color: #210e06;
+  background: light-dark(#ff794c, #be3000);
+  color: light-dark(#210e06, #f9f2ef);
   font-weight: 650;
   border-radius: 9px;
 }
 .primary:hover {
-  color: #111;
-  background: #ff986d;
+  color: light-dark(#111, #f5f5f5);
+  background: light-dark(#ff986d, #b33500);
 }
 .primary svg {
   color: inherit;
@@ -246,7 +249,7 @@ h1 {
   padding: 6px 11px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #15171e;
+  background: light-dark(#15171e, #eef0f3);
   font-variant-numeric: tabular-nums;
 }
 .layout {
@@ -257,7 +260,7 @@ h1 {
 .panel,
 dialog {
   border: 1px solid var(--line);
-  background: #13151b;
+  background: light-dark(#13151b, #f0f1f4);
   border-radius: 15px;
   overflow: hidden;
   min-width: 0;
@@ -283,12 +286,12 @@ dialog {
 }
 .canvas {
   background:
-    radial-gradient(ellipse at center, #fd6b3210, transparent 60%),
-    radial-gradient(#2a2c35 0.85px, transparent 1px) center/18px 18px,
-    #111319;
+    radial-gradient(ellipse at center, light-dark(#fd6b3210, #c5390210), transparent 60%),
+    radial-gradient(light-dark(#2a2c35, #e3e4e9) 0.85px, transparent 1px) center/18px 18px,
+    light-dark(#111319, #f1f2f5);
 }
 .canvas .cap {
-  background: #14161c;
+  background: light-dark(#14161c, #f0f1f4);
 }
 .graph {
   display: flex;
@@ -319,15 +322,15 @@ dialog {
   height: 62px;
   width: 62px;
   border-radius: 17px;
-  background: linear-gradient(140deg, #393258, #211e32);
-  border: 1px solid #57477e;
-  color: #b9a1ff;
+  background: linear-gradient(140deg, light-dark(#393258, #d5d1e5), light-dark(#211e32, #e6e4ef));
+  border: 1px solid light-dark(#57477e, #c7bedb);
+  color: light-dark(#b9a1ff, #2a00a3);
   margin-bottom: 7px;
 }
 .green {
-  background: linear-gradient(140deg, #183d39, #122526);
-  border-color: #2c5e52;
-  color: #5fdfbd;
+  background: linear-gradient(140deg, light-dark(#183d39, #dff2f0), light-dark(#122526, #eaf5f5));
+  border-color: light-dark(#2c5e52, #cee8e2);
+  color: light-dark(#5fdfbd, #20a27f);
 }
 .tile svg {
   height: 27px;
@@ -338,7 +341,7 @@ dialog {
   flex: 1;
   background: repeating-linear-gradient(
     90deg,
-    #626574 0 5px,
+    light-dark(#626574, #c4c5cd) 0 5px,
     transparent 5px 10px
   );
   margin: -51px 5px 0;
@@ -355,12 +358,12 @@ dialog {
   height: 126px;
   width: 126px;
   border-radius: 50%;
-  background: radial-gradient(#713821, #261c1c);
-  border: 1px solid #ab5636;
+  background: radial-gradient(light-dark(#713821, #e9d2c9), light-dark(#261c1c, #f0ebeb));
+  border: 1px solid light-dark(#ab5636, #debbad);
   box-shadow:
-    0 0 0 8px #ff774510,
-    0 0 0 9px #f77b4922,
-    0 0 40px #ff773321;
+    0 0 0 8px light-dark(#ff774510, #c0340010),
+    0 0 0 9px light-dark(#f77b4922, #b93b0822),
+    0 0 40px light-dark(#ff773321, #c6420021);
   margin: 0 10px 12px;
 }
 .robot {
@@ -375,8 +378,8 @@ dialog {
 }
 .prompt {
   margin: 0 18px 18px;
-  background: #1a1d24;
-  border: 1px solid #30343c;
+  background: light-dark(#1a1d24, #ecedf1);
+  border: 1px solid light-dark(#30343c, #e0e2e6);
   border-radius: 10px;
   padding: 13px;
 }
@@ -385,7 +388,7 @@ dialog {
   text-overflow: ellipsis;
   overflow: hidden;
   flex: 1;
-  color: #ced3df;
+  color: light-dark(#ced3df, #3f4860);
   font-size: 13px;
 }
 .cards {
@@ -404,16 +407,16 @@ dialog {
 }
 .card > svg {
   margin-left: auto;
-  color: #939aab;
+  color: light-dark(#939aab, #555c6d);
   width: 14px;
 }
 .mini {
   width: 68px;
   height: 62px;
   flex: none;
-  background: linear-gradient(145deg, #493529, #261c1d);
+  background: linear-gradient(145deg, light-dark(#493529, #eadfd9), light-dark(#261c1d, #f0ebeb));
   border-radius: 9px;
-  color: #ff9960;
+  color: light-dark(#ff9960, #b74200);
   position: relative;
 }
 .mini svg {
@@ -428,12 +431,12 @@ dialog {
   font: 10px monospace;
 }
 .m1 {
-  background: linear-gradient(145deg, #342956, #211e32);
-  color: #b79aff;
+  background: linear-gradient(145deg, light-dark(#342956, #d8d2ea), light-dark(#211e32, #e6e4ef));
+  color: light-dark(#b79aff, #2f00a5);
 }
 .m2 {
-  color: #57dab6;
-  background: linear-gradient(145deg, #193d37, #172927);
+  color: light-dark(#57dab6, #24a280);
+  background: linear-gradient(145deg, light-dark(#193d37, #dff2ef), light-dark(#172927, #e9f3f2));
 }
 .empty {
   height: 100%;
@@ -468,8 +471,8 @@ pre {
   height: clamp(180px, calc(100vh - 710px), 500px);
   padding: 12px 20px;
   overflow: auto;
-  color: #c3cad8;
-  background: #101218;
+  color: light-dark(#c3cad8, #414c64);
+  background: light-dark(#101218, #f1f3f6);
 }
 .line {
   display: grid;
@@ -480,10 +483,10 @@ pre {
   font-weight: 400;
 }
 .agent {
-  color: #bb9bff;
+  color: light-dark(#bb9bff, #3500a5);
 }
 .system {
-  color: #84b8ff;
+  color: light-dark(#84b8ff, #0049ac);
 }
 .tool {
   color: var(--orange);
@@ -496,7 +499,7 @@ dialog {
   overflow: auto;
 }
 dialog::backdrop {
-  background: #040509bf;
+  background: light-dark(#040509bf, #f8f9fcbf);
   backdrop-filter: blur(5px);
 }
 .body {
@@ -515,8 +518,8 @@ textarea {
   height: 130px;
   font: inherit;
   color: inherit;
-  background: #0d0f14;
-  border: 1px solid #434754;
+  background: light-dark(#0d0f14, #f3f5f7);
+  border: 1px solid light-dark(#434754, #d4d6dc);
   padding: 12px;
   border-radius: 9px;
   resize: vertical;
@@ -627,7 +630,7 @@ textarea {
 }
 .replay {
   font-size: 12px;
-  color: #ff986d;
+  color: light-dark(#ff986d, #b33500);
 }
 .replay svg {
   width: 12px;
@@ -638,3 +641,6 @@ textarea {
     display: none;
   }
 }
+
+.theme-toggle { padding: 6px; }
+.brand { font-size: 17px; }

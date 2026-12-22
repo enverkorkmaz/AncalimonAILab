@@ -51,8 +51,8 @@
   display: grid;
   width: 100%;
   padding: 10px 13px;
-  border: 1px solid #353943;
-  background: #1b1d26;
+  border: 1px solid light-dark(#353943, #dcdee3);
+  background: light-dark(#1b1d26, #ebecf0);
   border-radius: 12px;
   gap: 5px;
 }
@@ -70,7 +70,7 @@
 }
 .branch span,
 .feed span {
-  color: #c2c8d5;
+  color: light-dark(#c2c8d5, #444d62);
   font-size: 13px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -154,21 +154,21 @@ input[type="range"] {
 }
 .legend button {
   font-size: 12px;
-  color: #b4bacc;
+  color: light-dark(#b4bacc, #464e67);
   padding: 4px 9px;
   border-radius: 7px;
 }
 .legend button[aria-pressed="true"] {
-  background: #30333d;
-  color: #fff;
+  background: light-dark(#30333d, #dfe1e6);
+  color: light-dark(#fff, #424242);
 }
 .plot {
   position: relative;
   margin: 0 24px 0 40px;
   height: 96px;
   background:
-    repeating-linear-gradient(90deg, #292c3433 0 1px, transparent 1px 10%),
-    linear-gradient(#272a34 1px, transparent 1px) 0 0/100% 39%;
+    repeating-linear-gradient(90deg, light-dark(#292c3433, #e4e5e933) 0 1px, transparent 1px 10%),
+    linear-gradient(light-dark(#272a34, #e4e5ea) 1px, transparent 1px) 0 0/100% 39%;
   cursor: crosshair;
 }
 .plot small {
@@ -193,7 +193,7 @@ input[type="range"] {
   overflow-wrap: anywhere;
 }
 .track {
-  background: #30323b;
+  background: light-dark(#30323b, #e0e1e6);
   height: 6px;
   margin-top: 4px;
 }
@@ -218,7 +218,7 @@ input[type="range"] {
   flex: none;
 }
 .body pre {
-  background: #0e1015;
+  background: light-dark(#0e1015, #f3f4f7);
   padding: 12px;
 }
 .team .bot {
@@ -226,7 +226,7 @@ input[type="range"] {
 }
 .team .branch:focus-visible,
 .team .bot:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid light-dark(#fff, #424242);
   outline-offset: 3px;
 }
 .tree .bot:hover b {
@@ -296,33 +296,33 @@ input[type="range"] {
   margin: 10px 0;
 }
 .pipeline span {
-  background: #20242d;
+  background: light-dark(#20242d, #e7e9ee);
   border-radius: 7px;
   padding: 5px 9px;
   font-size: 12px;
 }
 .pipeline .reached {
-  color: #64dec1;
-  background: #14332e;
+  color: light-dark(#64dec1, #229f81);
+  background: light-dark(#14332e, #e4f4f1);
 }
 .pipeline summary {
   cursor: pointer;
   overflow-wrap: anywhere;
   font-size: 12px;
-  color: #b4bfd4;
+  color: light-dark(#b4bfd4, #3e4e6c);
   padding: 3px 0;
 }
 .pipeline pre {
   max-height: 320px;
   overflow: auto;
-  background: #0d0f14;
+  background: light-dark(#0d0f14, #f3f5f7);
   padding: 12px;
 }
 .stage,
 .test,
 .patch,
 .edit {
-  color: #51debb;
+  color: light-dark(#51debb, #20a786);
 }
 @media (max-width: 480px) {
   header {

@@ -1,18 +1,11 @@
-# Ancalimon AI Lab geliştirme planı
+# Ancalimon AI Lab · güncel kapsam
 
-İlk hedef, kaydedilen bir bilginin yeni bir oturumda hangi kaynaktan ve ne kadar güvenilir biçimde geri geldiğini ölçmek.
+22.12.2026 · Kullanıcı kararı: Ancalimon AI Lab tek ana repo, Fleet'in çalışan paneli tek merkezi arayüz. Brain özel kasa olarak kalır; Orchestra görev dağıtımı, Fleet yürütme ve doğrulama işlevini sürdürür.
 
-| Dönem | Çalışma | Tamamlanma ölçütü |
-| --- | --- | --- |
-| 21–27 Aralık 2026 | LAB-001 · AvenoxBeyin v3.29.0 kaynak incelemesi | Bir notun Markdown, indeks, arama ve oturum bağlamı arasındaki yolunu kaynak kodla açıklayan Türkçe rehber. |
-| 28 Aralık–3 Ocak | Sentetik hafıza deneyleri | En az 30 senaryo, üçer bağımsız tekrar. CLI ve Desktop için kaynak seçimi ve yanıt doğruluğu ayrı raporlanır. |
-| 4–10 Ocak 2027 | Kişisel mimari ve kurtarma deneyi | Ölçülen sorunlar için önce ve sonra karşılaştırması, izole bir yedekten geri yükleme testi. |
-| 11–17 Ocak | Fleet ve Brain | Yeni görevde geçmiş bir öğrenimin doğru kaynaktan geri çağrılıp kullanıldığı doğrulanır. |
+- LAB-001: AvenoxBeyin v3.29.0 kaynak incelemesi tamamlandı.
+- LAB-002: 30 senaryolu hafıza benchmark çalışması kullanıcı tarafından durduruldu.
+- Fleet v0.6 ve Orchestra v1.0: mevcut görev, geçmiş, telemetri, süreç durdurma ve salt okunur resume korunur.
+- Lab UI: çalışan Fleet paneli ile birleştirildi; örnek verili prototip tarihsel Git kaydıdır.
+- OkxWaveLab ve gelişmiş Brain bilgi haritası: açık geliştirme alanları; ayrı karar gerektirir.
 
-Deney hedefleri doğru bilgiye erişimde en az %90, kaynak doğruluğunda en az %95 ve test kümesinde sıfır özel veri sızıntısı ile sıfır uydurma olgudur. Sonuçlar henüz ölçülmedi.
-
-## 90 günlük yön
-
-- İkinci ayda Fleet için proje seçimi, görev iptali, proje bazlı izin ve testler geliştirilecek. İlk pilot OkxWaveLab entegrasyonu olacak.
-- Üçüncü ayda tek ajan ve çoklu ajan performansı karşılaştırılacak. Yerel Lab Insights pilotunda süre, görev başarısı ve deney sonuçları izlenecek.
-- v1.0 hedefi iki çalışan pilot, belgelenmiş mimari ve tekrarlanabilir bir geliştirme süreci.
+İlk dört hafta ve 90 günlük eski yol haritası `dd71c51:Docs/ROADMAP.md` sürümünden okunabilir. Eski öneriler güncel görev listesi sayılmaz. Eski Agent Panel reposunun arşivlenmesi veya silinmesi kullanıcı onayına bağlıdır.

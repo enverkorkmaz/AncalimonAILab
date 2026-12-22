@@ -1,8 +1,8 @@
-# AncalimonFleet v0.5
+# Ancalimon AI Lab · Fleet v0.6
 
 Windows üzerinde [yerel paneli aç](http://127.0.0.1:8741). Sunucu kapalıysa Baslat.cmd ile başlat. Aynı anda tek sunucu çalıştır. Komut penceresinde Ctrl+C servisi durdurur.
 
-- Yeni görev menüsünde ekip modu varsayılandır. Ana ajan kapsamı değerlendirerek bir veya daha fazla bağımsız görev tanımlar. Her görev ayrı kota kullanır. [Sınırlar ve kuyruk](README.md#dinamik-görev-dağılımı). Seçimi kaldırarak tek ajan çalıştırabilirsin. Tek seferde bir ana görev kabul edilir. Çalışma klasörü AncalimonAgentPanel'tir.
+- Yeni görev menüsünde ekip modu varsayılandır. Ana ajan kapsamı değerlendirerek bir veya daha fazla bağımsız görev tanımlar. Her görev ayrı kota kullanır. [Sınırlar ve kuyruk](README.md#dinamik-görev-dağılımı). Seçimi kaldırarak tek ajan çalıştırabilirsin. Tek seferde bir ana görev kabul edilir. Çalışma klasörü Ancalimon AI Lab ana deposudur.
 - Haritadaki rolü veya grafik açıklamasını seçerek olayları süz. Sağdaki kartlar görev, komutlar ve tam raporu açar. Grafik son 60 saniyede saniye başına olay sayısını gösterir. Alt şeritler ajan çalışma aralıklarıdır. Çizginin sıfırda olması ajanın kapandığı anlamına gelmez.
 - Geçmiş ekranında her görev kendi süresine ölçeklenir. İlk kayıttan bugüne oynatma, panelin SQLite kayıtlarını sırayla açar. Bekleme aralarını atlar. Olay zamanı kaydırıcısı ve duraklatma tek görev içinde çalışır. Harici oturumlar ve panel kurulmadan önceki çalışmalar dahil değildir.
 - Olay günlüğü komutları ve çıkış kodlarını gösterir. Rapor kartı tam yanıtı açar. Tamamlandı durumu CLI çalışmasının bittiğini gösterir. Ajanın iddiaları ayrıca doğrulanmalıdır.

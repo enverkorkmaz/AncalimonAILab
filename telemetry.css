@@ -4,7 +4,7 @@ dialog.meterDialog {
 .meterDialog .cap {
   position: sticky;
   top: 0;
-  background: #13151b;
+  background: light-dark(#13151b, #f0f1f4);
   z-index: 1;
 }
 .telemetry {
@@ -23,7 +23,7 @@ dialog.meterDialog {
   grid-template-columns: 2fr 1fr;
 }
 .balance {
-  background: #1c202a;
+  background: light-dark(#1c202a, #e8ebf0);
   padding: 14px 18px;
   border-radius: 10px;
 }
@@ -47,26 +47,26 @@ dialog.meterDialog {
   margin: 10px 0;
 }
 .balance:nth-child(2) progress {
-  accent-color: #bfaaff;
+  accent-color: light-dark(#bfaaff, #2700a0);
 }
 .balance:nth-child(2) strong {
-  color: #bfaaff;
+  color: light-dark(#bfaaff, #2700a0);
 }
 .telemetry span {
   display: block;
   font-size: 12px;
-  color: #a5aebf;
+  color: light-dark(#a5aebf, #4c566a);
 }
 .telemetry .fresh,
 .telemetry [data-state="done"] {
-  color: #5de3bf;
+  color: light-dark(#5de3bf, #1da580);
 }
 .telemetry .old,
 .telemetry [data-state="running"] {
-  color: #ff956a;
+  color: light-dark(#ff956a, #b43400);
 }
 .telemetry [data-state="error"] {
-  color: #ff8282;
+  color: light-dark(#ff8282, #ad0000);
 }
 .meterTools {
   margin: 20px 0 15px;
@@ -78,8 +78,8 @@ dialog.meterDialog {
 .meterTools input,
 .meterTools select,
 .modelPicker select {
-  background: #101219;
-  border: 1px solid #393e4a;
+  background: light-dark(#101219, #f1f2f6);
+  border: 1px solid light-dark(#393e4a, #d9dbe1);
   color: inherit;
   padding: 8px 10px;
   border-radius: 8px;
@@ -93,7 +93,7 @@ dialog.meterDialog {
 .meterScroll {
   overflow: auto;
   margin-top: 8px;
-  background: #101219;
+  background: light-dark(#101219, #f1f2f6);
   border-radius: 8px;
 }
 .telemetry table {
@@ -112,11 +112,11 @@ dialog.meterDialog {
   text-align: left;
 }
 .telemetry th {
-  color: #abb5ca;
+  color: light-dark(#abb5ca, #44516c);
   font-weight: 500;
 }
 .telemetry td:first-child {
-  color: #bfaaff;
+  color: light-dark(#bfaaff, #2700a0);
 }
 .telemetry details {
   border-top: 1px solid var(--line);
@@ -168,9 +168,9 @@ dialog.meterDialog {
 .liveGroup > div:first-child { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .liveAgent { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .liveAgent:last-child { border-bottom: 0; }
-.liveAgent i { width: 8px; height: 8px; border-radius: 50%; background: #ab96ff; }
-.liveAgent i.running { background: #51debb; }
-.liveAgent i.error { background: #ff8a59; }
-.liveAgent small { display: block; color: #abb5ca; overflow-wrap: anywhere; }
+.liveAgent i { width: 8px; height: 8px; border-radius: 50%; background: light-dark(#ab96ff, #2100a6); }
+.liveAgent i.running { background: light-dark(#51debb, #20a786); }
+.liveAgent i.error { background: light-dark(#ff8a59, #ba3700); }
+.liveAgent small { display: block; color: light-dark(#abb5ca, #44516c); overflow-wrap: anywhere; }
 .agentControls { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 @media(max-width: 550px) { .liveAgent { grid-template-columns: 10px minmax(0, 1fr) auto; } .liveAgent > small { grid-column: 2 / -1; } }

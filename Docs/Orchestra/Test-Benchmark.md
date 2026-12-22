@@ -2,7 +2,7 @@
 
 ## Ölçülen sonuçlar
 
-Windows, Python 3.12, Codex CLI 0.179.0, Vite 7.3.0, Playwright ile Edge. Fiziksel dizin Projects/AncalimonAgentPanel. İlk SHA 76167f3, son SHA 44e56ab.
+Windows, Python 3.12, Codex CLI 0.179.0, Vite 7.3.0, Playwright ile Edge. Tarihsel test dizini Projects/AncalimonAgentPanel; güncel kod Lab ana deposunun kökündedir. İlk SHA 76167f3, son SHA 44e56ab.
 
 | Denetim | Başlangıç | Son |
 |---|---|---|

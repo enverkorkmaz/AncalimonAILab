@@ -1,24 +1,68 @@
 # Ancalimon AI Lab
 
-Kişisel yapay zekâ laboratuvarı · v0.1 · 22 Aralık 2026
+Windows üzerinde Codex CLI görevlerini yöneten yerel panel. Ana ajan kapsama göre bağımsız görevler tanımlar. Ajanların komutları, dosya değişiklikleri, test sonuçları ve çalışma süreleri canlı olarak izlenir. Geçmiş çalışmalar yerel SQLite kaydından oynatılabilir.
 
-Bu depoda ajanların birlikte kod geliştirmesini, sonuçların sınanmasını ve doğrulanmış bilginin sonraki oturumlarda kullanılmasını araştırıyorum.
+## Başlarken
 
-## Bileşenler
+Git, Python 3.12, Node.js 24, Microsoft Edge ve oturumu açık Codex CLI gerekir. Lab ana deposunun kökünde çalıştırın. Yazma modu için temiz bir main dalı ve Git kullanıcı bilgisi gerekir.
 
-| Bileşen | Bu sürümdeki kapsam |
-| --- | --- |
-| [AncalimonFleet v0.6](Projects/AncalimonAgentPanel/) | Windows üzerinde yerel Codex paneli, paralel görevler, Git worktree ve test akışı. Orchestra telemetrisi ve model seçimi. [Kaynak sürüm 399c5f5](https://github.com/enverkorkmaz/AncalimonAgentPanel/commit/399c5f5a4e6c2cafc5a52ffbb8f40fe0cca2fd3c). |
-| [OkxWaveLab](Projects/OkxWaveLab/) | Geliştirme aşamasındaki analiz uygulaması. Kaynak sürüm c378b49. Veri, pivot, harmonic ve web bileşenleri henüz bu sürüme girmediği için sunucu çalışmaz. |
-| [Ancalimon Orchestra v1.0](Skills/ancalimon-orchestra/SKILL.md) | Birincil Codex orkestrasyon becerisi. Önceki beceriler uyumluluk için korunuyor. |
-| AncalimonBrain | Yerel hafıza katmanı [AvenoxBeyin v3.29.0](https://github.com/avenoxai/avenoxbeyin/releases/tag/v3.29.0) kullanır. Kişisel kasa ayrı tutulur. |
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+npm run build
+python server.py
+```
 
-## Kullanım
+[Paneli aç](http://127.0.0.1:8741) · [Kullanım ve sınırlar](KULLANIM.md)
 
-Yeni çağrı `$ancalimon-orchestra`. Yerel Lab düzeni, bağımsız Codex süreçleri ve SQLite ölçümleri için [kılavuz](Docs/Orchestra/Kullanim.md), [mimari](Docs/Orchestra/Mimari.md), [doğrulama raporu](Docs/Orchestra/Test-Benchmark.md) ve [kaynaklar](Skills/ancalimon-orchestra/UPSTREAM.md).
+## Dinamik görev dağılımı
 
-[Fleet kullanım kılavuzu](Projects/AncalimonAgentPanel/KULLANIM.md) bağımsız panel deposu içindir. Panelin yazma modu kendi Git kökünü bekler. Bu birleşik kopyadan çalıştırmak için panel klasörünü ayrı bir Git deposunda kullanın. Otomatik hafıza kaydı varsayılan olarak kapalıdır.
+[Avenox Codex Fleet](https://github.com/avenoxai/avenoxskills/blob/33f72d428425638db77a617c72a15bdb22083da5/skills/codex-fleet/SKILL.md) çalışma yöntemini tanımlar. Panel mevcut Codex CLI süreçlerini yönetir. Yeni bir yürütme servisi gerektirmez. CLI her iş için ayrı oturum açar. Planlama ve tekli çalışmanın varsayılanı gpt-6.2-sol. Model ve efor formdan seçilebilir. Alt ajanlar için seçim plan içindedir. İsteğe bağlı hafıza incelemesi gpt-6.3-astra kullanır. Basit taramalarda low, rutin işlerde medium, hassas görevlerde high kullanılır. Fast istenmez.
 
-Bu depo seçilmiş kaynakların anlık kopyasıdır. Alt projelerin geçmişi, yerel oturumlar, kullanıcı ayarları, özel arşivler ve henüz commit edilmemiş çalışmalar dahil değildir.
+FLEET_MAX_LANES toplam alt görev üst sınırıdır (1–20, varsayılan 20). Yazma modunda ayrıca beş izinli dosya sınırı vardır. FLEET_CONCURRENCY eşzamanlı süreç tavanıdır (1–20, varsayılan 6). Windows üzerinde işlemci sayısından bir çekirdek ve kullanılabilir RAM’den 2 GiB ayrılır. Kalan her GiB için en çok bir süreç hesaplanır, en az biri başlatılır. Bu değer tahminidir. Telemetri son eşitlenen kota örneğini gösterir. Kota yürütme sınırı belirlemez. Süreçler en az iki saniye aralıkla başlar. Dört dakika sessizlik veya on dakika toplam sürede süreç durur. Hata sonrası bekleyen işler başlamaz. Başarısız çalışma alanları inceleme için korunur.
 
-[İlk dört hafta ve 90 günlük yol haritası](Docs/ROADMAP.md)
+## Çalışma biçimi
+
+- Tek ajan ve paralel inceleme seçenekleri salt okunur çalışır.
+- Kod yazma seçeneğinde ajanlar aynı başlangıç commit’inden ayrı Git çalışma alanlarına ayrılır. Her biri farklı bir kaynak dosyasına sahiptir. Codex otomatik izin incelemesi açıktır.
+- Python denetleyicisi her ajanın dosya kapsamını doğrular, geçici dalda her commit’i sırayla test eder ve test edilen sürümü temiz main dalına alır. Uzak depoya kendiliğinden gönderim yapılmaz.
+- Git çalışma alanları bir güvenlik sınırı sağlamaz. Yalnız güvendiğiniz görevleri gönderin. Paneli internete açmayın. İstemler, günlükler ve kod farkları yerel .runtime dizininde kalır. Codex CLI, model erişimi için ağ kullanır.
+
+## Kontroller
+
+```powershell
+python -m unittest discover
+npm run build
+node smoke.cjs
+```
+
+Tarayıcı testi örnek görev verisi ile çalışır. Codex oturumu açmaz. Canlı bir yazma görevi planlama ve her dosya için ayrı bir Codex oturumu kullanır. İsteğe bağlı hafıza kaydı, başarılı birleşimden sonra ayrı bir doğrulama oturumu kullanır. AncalimonBrain bölümünde ajan katkıları, doğrulanmış not ve makbuz bilgileri görünür.
+
+
+## Merkezi mimari
+
+| Bileşen | Sorumluluk |
+|---|---|
+| Lab | Tek Git deposu ve merkezi React/FastAPI yönetim arayüzü. |
+| Fleet v0.6 | Codex süreçleri, görev geçmişi, Git worktree, birleştirme ve testler (`server.py`, `integration.py`). |
+| Orchestra v1.0 | İş bölümü, model/efor seçimi ve yerel ölçüm (`Skills/ancalimon-orchestra`, `telemetry.py`). |
+| Brain v3.29.0 | Harici özel AvenoxBeyin kasası, yalnız doğrulanmış kayıt köprüsü (`memory.py`). |
+| OkxWaveLab | `Projects/OkxWaveLab` tarihsel geliştirme kopyası; henüz çalışır pilot değildir. |
+
+Ana çalışma kökü `D:/codex/GitHub/AncalimonAILab`. Eski Panel deposu geçmiş için korunur. Lab'in `main` dalı iki deponun özgün commit geçmişlerini içerir. Önceki görsel prototip Git geçmişinde `dd71c51` ile erişilebilir. Merkezi arayüz tek çalışır Panel'i kullanır ve açık/koyu temayı korur.
+
+Yerel `.runtime` verileri, Codex kayıtları ve özel Brain kasası Git dışında kalır. Başka kasa konumunda `AVENOX_BEYIN_CLI` ortam değişkenini ayarlayın. [Orchestra kılavuzu](Docs/Orchestra/Kullanim.md) · [Güncel kapsam](Docs/ROADMAP.md) · [Entegrasyon kaydı](Docs/INTEGRATION.md).
+
+## Ancalimon Orchestra v1.0
+
+Sol menüde Telemetri, GET /telemetry verisini gösterir. Lab içinde ana Codex oturumundan `py -3.12 telemetry.py --project Orchestra` ile yerel örneği güncelleyin. Terminalde gerçek oturum UUID için --session kullanın. --detail oturumları, --history SQLite geçmişini getirir. Ham istem ve çıktı telemetriye taşınmaz. Eski panelin kendi kayıtları yerel ve özel kalmalıdır.
+
+POST /runs için isteğe bağlı model, effort ve conductor (UUID) alanları vardır. parallel=true ile plan={reason, lanes} gönderilirse planlayıcı atlanır. Her görev role, task, model ve effort, yazmada ayrıca file içerir. conductor ile başlatılan görevler kalıcı Codex oturumu açar ve model ile eforu yerel turn_context üzerinden doğrular. Yeni panel oturumları kalıcıdır. Önceki geçici kayıtlar sürdürülemez. Lab kılavuzu Docs/Orchestra/Kullanim.md içindedir.
+
+## v0.6 Canlı takip ve süreç denetimi
+
+Telemetri açıkken kayıtlı Orchestra grupları her beş saniyede artımlı olarak güncellenir. Conductor grubu başta telemetry.py ile kaydedilir. Bağımsız CLI ajanının thread.started UUID'si alınır alınmaz --child UUID ile bağlanır. Harici süreçler gözlem kapsamındadır.
+
+Ajan ayrıntısında Durdur panelin başlattığı ve hâlâ yaşayan süreçlere uygulanır. Windows süreç ağacı taskkill ile sonlandırılır. Kullanıcının durdurduğu görev, otomatik birleşime uygun değildir. Diğer bağımsız ajanlar çalışmayı sürdürebilir.
+
+Oturumu sürdür, bitmiş veya durdurulmuş kalıcı salt okunur panel oturumunun UUID, model ve eforunu doğrular ve yeni run kaydında aynı Codex oturumunu açar. Önceki geçici oturumlar, harici süreçler ve yazma oturumları bu butondan sürdürülemez. Yazma kurtarma işlemi için korunmuş worktree ve kapsamı ayrıca doğrulayın. Sunucu yeniden başlamış ve süreç çıkışı kanıtlanmamışsa devam güvenli kabul edilmez.
