@@ -1,5 +1,7 @@
 # Ancalimon Orchestra v1.0 kullanımı
 
+> v0.2 merkezi başlatıcı için [güncel akış](../../KULLANIM.md). Aşağıdaki panel planlayıcısı Manuel Fleet modunda korunur.
+
 Yeni Codex oturumunda `$ancalimon-orchestra` yazıp görevi ekleyin. Örneğin `$ancalimon-orchestra Fleet’in testlerini incele, gereksiz delegasyon yapmadan en önemli eksikliği gider ve doğrula.` Ana oturum seçimini kullanıcı yapar. Kurulumdaki eski açık oturumun listesi yenilenmeyebilir.
 
 ## Ölçüm

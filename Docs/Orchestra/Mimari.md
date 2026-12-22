@@ -1,5 +1,13 @@
 # Orchestra mimarisi
 
+> v0.2 merkezi başlatıcı için [güncel akış](../../KULLANIM.md). Aşağıdaki panel planlayıcısı Manuel Fleet modunda korunur.
+
+## v0.2 merkezi akış
+
+GET /launcher yerel katalog ile izinli model ve efor çiftlerini kesiştirir. POST /runs çağrısında mode=orchestra seçildiğinde Lab/Backend/launcher.py tek kanonik skill yolunu ve çalışma sınırlarını Conductor’a verir. Düz yanıt tek oturumda tamamlanır. Bağımsız okuma planı dönerse server.py aynı Fleet dispatch işlevini kullanır. Başarılı grup sonrasında aynı doğrulanmış UUID ile Conductor devam eder. Raporları ve kabul kanıtlarını değerlendirir. Yanlış model, eksik kayıt veya geçersiz karar başarı sayılmaz. Basit kontrollü yazma planlayıcı gerektirmez.
+
+mode=direct tek süreçtir. mode=fleet ya da alanın yokluğu eski hazır plan ve manuel akışı korur. Model, kota ve kabul için ikinci bir Python karar motoru yoktur. Sunucudaki süreç durumuyla karşılaştırmak için [teslim raporuna](../Teslim-v0.2.md) bakın.
+
 ## Sorumluluk
 
 | Katman | Görev | Sınır |
