@@ -4,7 +4,7 @@ dialog.meterDialog {
 .meterDialog .cap {
   position: sticky;
   top: 0;
-  background: light-dark(#13151b, #f0f1f4);
+  background: light-dark(#f0f1f4, #13151b);
   z-index: 1;
 }
 .telemetry {
@@ -23,7 +23,7 @@ dialog.meterDialog {
   grid-template-columns: 2fr 1fr;
 }
 .balance {
-  background: light-dark(#1c202a, #e8ebf0);
+  background: light-dark(#e8ebf0, #1c202a);
   padding: 14px 18px;
   border-radius: 10px;
 }
@@ -47,26 +47,26 @@ dialog.meterDialog {
   margin: 10px 0;
 }
 .balance:nth-child(2) progress {
-  accent-color: light-dark(#bfaaff, #2700a0);
+  accent-color: light-dark(#2700a0, #bfaaff);
 }
 .balance:nth-child(2) strong {
-  color: light-dark(#bfaaff, #2700a0);
+  color: light-dark(#2700a0, #bfaaff);
 }
 .telemetry span {
   display: block;
   font-size: 12px;
-  color: light-dark(#a5aebf, #4c566a);
+  color: light-dark(#4c566a, #a5aebf);
 }
 .telemetry .fresh,
 .telemetry [data-state="done"] {
-  color: light-dark(#5de3bf, #1da580);
+  color: light-dark(#1da580, #5de3bf);
 }
 .telemetry .old,
 .telemetry [data-state="running"] {
-  color: light-dark(#ff956a, #b43400);
+  color: light-dark(#b43400, #ff956a);
 }
 .telemetry [data-state="error"] {
-  color: light-dark(#ff8282, #ad0000);
+  color: light-dark(#ad0000, #ff8282);
 }
 .meterTools {
   margin: 20px 0 15px;
@@ -78,8 +78,8 @@ dialog.meterDialog {
 .meterTools input,
 .meterTools select,
 .modelPicker select {
-  background: light-dark(#101219, #f1f2f6);
-  border: 1px solid light-dark(#393e4a, #d9dbe1);
+  background: light-dark(#f1f2f6, #101219);
+  border: 1px solid light-dark(#d9dbe1, #393e4a);
   color: inherit;
   padding: 8px 10px;
   border-radius: 8px;
@@ -93,7 +93,7 @@ dialog.meterDialog {
 .meterScroll {
   overflow: auto;
   margin-top: 8px;
-  background: light-dark(#101219, #f1f2f6);
+  background: light-dark(#f1f2f6, #101219);
   border-radius: 8px;
 }
 .telemetry table {
@@ -112,11 +112,11 @@ dialog.meterDialog {
   text-align: left;
 }
 .telemetry th {
-  color: light-dark(#abb5ca, #44516c);
+  color: light-dark(#44516c, #abb5ca);
   font-weight: 500;
 }
 .telemetry td:first-child {
-  color: light-dark(#bfaaff, #2700a0);
+  color: light-dark(#2700a0, #bfaaff);
 }
 .telemetry details {
   border-top: 1px solid var(--line);
@@ -168,9 +168,9 @@ dialog.meterDialog {
 .liveGroup > div:first-child { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .liveAgent { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .liveAgent:last-child { border-bottom: 0; }
-.liveAgent i { width: 8px; height: 8px; border-radius: 50%; background: light-dark(#ab96ff, #2100a6); }
-.liveAgent i.running { background: light-dark(#51debb, #20a786); }
-.liveAgent i.error { background: light-dark(#ff8a59, #ba3700); }
-.liveAgent small { display: block; color: light-dark(#abb5ca, #44516c); overflow-wrap: anywhere; }
+.liveAgent i { width: 8px; height: 8px; border-radius: 50%; background: light-dark(#2100a6, #ab96ff); }
+.liveAgent i.running { background: light-dark(#20a786, #51debb); }
+.liveAgent i.error { background: light-dark(#ba3700, #ff8a59); }
+.liveAgent small { display: block; color: light-dark(#44516c, #abb5ca); overflow-wrap: anywhere; }
 .agentControls { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
 @media(max-width: 550px) { .liveAgent { grid-template-columns: 10px minmax(0, 1fr) auto; } .liveAgent > small { grid-column: 2 / -1; } }

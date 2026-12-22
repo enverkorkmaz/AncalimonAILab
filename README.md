@@ -66,3 +66,9 @@ Telemetri açıkken kayıtlı Orchestra grupları her beş saniyede artımlı ol
 Ajan ayrıntısında Durdur panelin başlattığı ve hâlâ yaşayan süreçlere uygulanır. Windows süreç ağacı taskkill ile sonlandırılır. Kullanıcının durdurduğu görev, otomatik birleşime uygun değildir. Diğer bağımsız ajanlar çalışmayı sürdürebilir.
 
 Oturumu sürdür, bitmiş veya durdurulmuş kalıcı salt okunur panel oturumunun UUID, model ve eforunu doğrular ve yeni run kaydında aynı Codex oturumunu açar. Önceki geçici oturumlar, harici süreçler ve yazma oturumları bu butondan sürdürülemez. Yazma kurtarma işlemi için korunmuş worktree ve kapsamı ayrıca doğrulayın. Sunucu yeniden başlamış ve süreç çıkışı kanıtlanmamışsa devam güvenli kabul edilmez.
+
+## Canlı AncalimonBrain bilgi merkezi
+
+Sol menüden **AncalimonBrain** bölümünü açın. Bilgi haritasında kaynak arayın, not seçin, gelen ve giden gerçek Markdown bağlantılarını gezin. Son kayıtlar son 365 günün en yeni 100 kabul edilmiş makbuzunu, kaynakları ve yazım kanıtı durumunu gösterir; yazım kanıtı olgunun doğruluğunu tek başına kanıtlamaz. Fleet kayıtları mevcut görev katkısı ekranıdır. Görünüm açılışta ve 30 saniyede bir yenilenir; Yenile düğmesi de kullanılabilir.
+
+`brain_view.py`, kurulu Brain v3.29.0'ın kaynak filtresi, frontmatter ve bağlantı ayrıştırıcısı ile salt okunur receipt okuyucusunu kullanır. `knowledge/`, `notes/` ve güncel devir kaynaklarının özel/erişilemez kayıtları dışlanır. Kaynak gövdesi, göreli yol ve SHA-256 yalnız yerel `127.0.0.1:8741` tarayıcısına mevcut panel anahtarı ile sunulur. Brain runtime yoksa bağlantı hatası gösterilir. Kasa ve SQLite verileri kod deposuna kopyalanmaz.

@@ -63,6 +63,10 @@ async function check() {
           key: "offline",
         },
       );
+      const brainNotes = [
+        { id: "fixture-a", source: "knowledge/concepts/a.md", title: "Fixture bilgi", kind: "fact", updated: new Date(start).toISOString(), preview: "Öğrenilen örnek", status: "" },
+        { id: "fixture-b", source: "notes/b.md", title: "Fixture kaynak", kind: "note", updated: new Date(start).toISOString(), preview: "Kaynak örneği", status: "" },
+      ];
       let resumed = false;
       await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
@@ -72,6 +76,18 @@ async function check() {
           assert.equal(route.request().headers()["x-fleet"], "offline");
           resumed = true;
           return route.fulfill({json: {id: 42}});
+        }
+        if (url.pathname === "/memory") return route.fulfill({json: []});
+        if (url.pathname === "/brain/catalog") {
+          assert.equal(route.request().headers()["x-fleet"], "offline");
+          return route.fulfill({json: { notes: brainNotes, edges: [{source: "fixture-a", target: "fixture-b"}], receipt_total: 1, refreshed_at: new Date(start).toISOString(), truncated: false,
+            receipts: [{id: "receipt-fixture", source: "receipts/fixture.md", created_at: new Date(start).toISOString(), summary: "Örnek çalışma kaydı", evidence: "verified", withheld: false, refs: [{id: "fixture-b", source: "notes/b.md"}], links: []}] }});
+        }
+        if (url.pathname.startsWith("/brain/source/")) {
+          assert.equal(route.request().headers()["x-fleet"], "offline");
+          const note = brainNotes.find(n => url.pathname.endsWith(n.id));
+          if (!note) return route.fulfill({status:404});
+          return route.fulfill({json: {...note, body: "# " + note.title + "\n\nKaynak içeriği", sha256: "a".repeat(64), refs: note.id === "fixture-a" ? [{id: "fixture-b", source: "notes/b.md", label: "Fixture kaynak"}] : [], links: []}});
         }
         if (url.pathname === "/telemetry") {
           const agent = {
@@ -254,11 +270,33 @@ async function check() {
       assert.equal(await page.locator(".archive .track").count(), size + 1);
       await page.locator(".archive button").last().click();
       await page.waitForSelector(".branch", { state: "detached" });
+      if (size === 1) {
+        await page.locator("aside .memNav").click();
+        await page.locator(".brain-note-body").waitFor();
+        assert.match(await page.locator(".brain-note-body").innerText(), /Kaynak içeriği/);
+        assert.equal(await page.locator(".brain-node").count(), 1);
+        await page.getByRole("textbox", {name: "Bilgi ara"}).fill("Fixture kaynak");
+        assert.equal(await page.locator(".brain-note-row").count(), 1);
+        await page.locator(".brain-node").click();
+        await page.locator(".brain-note-heading").getByText("Fixture kaynak", {exact:true}).waitFor();
+        await page.getByRole("button", {name: "Son kayıtlar", exact:true}).click();
+        await page.getByText("Örnek çalışma kaydı").waitFor();
+        await page.locator(".brain-recent .brain-receipt summary").click();
+        await page.locator(".brain-recent .brain-receipt .brain-sources button").click();
+        await page.locator(".brain-note-body").waitFor();
+        await page.setViewportSize({width:390,height:900});
+        assert.ok(await page.locator(".brainDialog").evaluate(el => el.scrollWidth <= el.clientWidth));
+        await page.getByRole("button", {name:"Kapat",exact:true}).click();
+        await page.setViewportSize({width:1440,height:900});
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(12, 14, 18)");
+        await page.getByRole("button", {name:"Açık tema",exact:true}).click();
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(243, 245, 249)");
+      }
       assert.deepEqual(errors, []);
       await page.close();
     }
     console.log(
-      "Geçti · 1/2/5/20 alt ajan, grafik, filtre, telemetri, model ve efor, geçmiş, tekrar, görev penceresi, mobil ve masaüstü",
+      "Geçti · 1/2/5/20 alt ajan, grafik, filtre, telemetri, model ve efor, geçmiş, tekrar, görev penceresi, Brain kaynakları ve harita, tema, mobil ve masaüstü",
     );
   } finally {
     await browser.close();

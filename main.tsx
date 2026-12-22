@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MemoryCard, Publication } from "./Memory";
+import { BrainExplorer } from "./BrainExplorer";
 import { Telemetry } from "./Telemetry";
 import { Brain, Gauge } from "lucide-react";
 import { createRoot } from "react-dom/client";
@@ -711,7 +712,7 @@ function App() {
         </article>
       </main>
       <dialog
-        className={modal === "telemetry" ? "meterDialog" : ""}
+        className={modal === "telemetry" ? "meterDialog" : modal === "memory" ? "brainDialog" : ""}
         ref={dialog}
         onClose={() => open("")}
       >
@@ -719,7 +720,7 @@ function App() {
           {modal === "telemetry"
             ? "Telemetri · Kota ve görevler"
             : modal === "memory"
-              ? "AncalimonBrain · Panel kayıtları"
+              ? "AncalimonBrain · Bilgi merkezi"
               : title}
           <div className="push" />
           <button aria-label="Kapat" onClick={() => open("")}>
@@ -832,15 +833,7 @@ function App() {
               </button>
             </>
           ) : modal === "memory" ? (
-            loadError ? (
-              "Panel kayıtları alınamadı."
-            ) : archive.length ? (
-              archive.map((m) => (
-                <MemoryCard item={m} key={m.id} runId={m.id} token={data.key} />
-              ))
-            ) : (
-              "Henüz kayıt yok. Testleri geçen ve ana dala alınan yazma görevleri burada görünür."
-            )
+            <BrainExplorer token={data.key} archive={archive} loadError={loadError} />
           ) : modal === "history" ? (
             <Archive pick={pick} revision={data.runs[0]?.events.length} />
           ) : modal === "detail" ? (

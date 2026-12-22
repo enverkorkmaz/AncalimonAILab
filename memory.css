@@ -16,7 +16,7 @@
 .memHead > svg,
 .memory summary,
 .memory button {
-  color: light-dark(#bfaaff, #2700a0);
+  color: light-dark(#2700a0, #bfaaff);
 }
 .memHead span {
   margin-left: auto;
@@ -29,19 +29,19 @@
   margin-top: 14px;
 }
 .evidence > div {
-  background: light-dark(#1c202a, #e8ebf0);
+  background: light-dark(#e8ebf0, #1c202a);
   border-radius: 10px;
   padding: 11px 13px;
   font-size: 13px;
 }
 .evidence strong {
-  color: light-dark(#ff956a, #b43400);
+  color: light-dark(#b43400, #ff956a);
 }
 .evidence > div:nth-child(3n + 2) strong {
-  color: light-dark(#bfaaff, #2700a0);
+  color: light-dark(#2700a0, #bfaaff);
 }
 .evidence > div:nth-child(3n) strong {
-  color: light-dark(#5de3bf, #1da580);
+  color: light-dark(#1da580, #5de3bf);
 }
 .evidence small {
   display: block;
@@ -57,7 +57,7 @@
   font-size: 13px;
 }
 .memory pre {
-  background: light-dark(#101219, #f1f2f6);
+  background: light-dark(#f1f2f6, #101219);
   padding: 12px;
   white-space: pre-wrap;
 }
@@ -68,19 +68,19 @@
   gap: 6px;
 }
 .memory dt {
-  color: light-dark(#a3adc2, #48546d);
+  color: light-dark(#48546d, #a3adc2);
 }
 .memory dd {
   margin: 0;
 }
 .memory [role="alert"] {
-  color: light-dark(#ffb595, #a73200);
+  color: light-dark(#a73200, #ffb595);
 }
 .memory .done {
-  color: light-dark(#60dfac, #20a16e);
+  color: light-dark(#20a16e, #60dfac);
 }
 .memNav {
-  color: light-dark(#c2adff, #29009f);
+  color: light-dark(#29009f, #c2adff);
 }
 @media (max-width: 600px) {
   .memHead span {

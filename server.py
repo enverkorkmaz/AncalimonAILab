@@ -13,6 +13,7 @@ from uuid import UUID
 import uvicorn
 from integration import ALLOWED, Integration, scopes
 import memory
+import brain_view
 import telemetry
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
@@ -211,6 +212,29 @@ async def history():
                  agents=[{k:a.get(k) for k in ("role","start","end","status")} for a in r.get("lanes", [r])])
             for (raw,) in db.execute("SELECT data FROM runs ORDER BY id DESC")
             for r in [json.loads(raw)]]
+
+
+@app.get("/brain/catalog")
+def brain_catalog(req: Request):
+    if req.headers.get("x-fleet") != key:
+        raise HTTPException(403)
+    try:
+        return brain_view.BrainReader().catalog()
+    except (brain_view.BrainUnavailable, OSError, ValueError, sqlite3.Error, ImportError, AttributeError):
+        raise HTTPException(503, "Brain verileri okunamadı. Yerel kasa ve runtime bağlantısını kontrol edin.")
+
+
+@app.get("/brain/source/{note_id}")
+def brain_source(note_id: str, req: Request):
+    if req.headers.get("x-fleet") != key:
+        raise HTTPException(403)
+    try:
+        note = brain_view.BrainReader().detail(note_id)
+    except (brain_view.BrainUnavailable, OSError, ValueError, sqlite3.Error, ImportError, AttributeError):
+        raise HTTPException(503, "Brain kaynağı okunamadı.")
+    if note is None:
+        raise HTTPException(404, "Kaynak bulunamadı.")
+    return note
 
 
 @app.get("/memory")
