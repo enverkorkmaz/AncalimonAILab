@@ -8,6 +8,20 @@ ROOT = Path(__file__).resolve().parent
 ALLOWED = {"main.tsx", "Fleet.tsx", "style.css", "fleet.css", "server.py"}
 
 
+def source_path(folder, name):
+    """Translate a Fleet file ID in the checkout being built or edited."""
+    if name not in ALLOWED:
+        raise ValueError("İzin verilmeyen dosya")
+    moved = Path("Lab/Frontend") / name
+    if name != "server.py" and (folder / moved).exists():
+        return moved.as_posix()
+    return name
+
+
+def source_map(folder):
+    return {name: source_path(folder, name) for name in sorted(ALLOWED)}
+
+
 async def command(folder, *args, timeout=120):
     proc = await asyncio.create_subprocess_exec(
         *args, cwd=folder, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
@@ -67,11 +81,14 @@ class Integration:
 
     async def collect(self, agent, path):
         folder = self.folder / agent["lane"]
+        path = source_path(folder, path)
         if await git(folder, "rev-parse", "HEAD") != self.base:
             raise RuntimeError("Ajan çalışma alanının temel sürümü değişti")
         tracked = (await git(folder, "diff", "--name-only", self.base)).splitlines()
         other = await git(folder, "ls-files", "--others", "--exclude-standard")
-        if tracked != [path] or other or (folder / path).is_symlink():
+        file = folder / path
+        if (tracked != [path] or other or not file.is_file() or file.is_symlink()
+                or file.resolve() != folder.resolve() / path):
             raise RuntimeError(f"{agent['role']} · beklenen tek değişiklik {path}, bulunan {tracked} {other}")
         await git(folder, "diff", "--check", self.base)
         await git(folder, "add", "--", path)
@@ -104,10 +121,11 @@ class Integration:
                       "-I", "-m", "py_compile", "server.py", "integration.py", "telemetry.py")
         await command(folder, "node", str(ROOT / "node_modules/typescript/bin/tsc"), "--noEmit",
                       "--target", "ES2022", "--module", "ESNext", "--moduleResolution",
-                      "bundler", "--jsx", "react-jsx", "--skipLibCheck", "main.tsx")
+                      "bundler", "--jsx", "react-jsx", "--skipLibCheck", source_path(folder, "main.tsx"))
         self.log("test", label + " · Vite derlemesi ve tarayıcı testi")
         await command(folder, "node", str(ROOT / "node_modules/vite/bin/vite.js"), "build")
-        output = await command(folder, "node", str(ROOT / "smoke.cjs"))
+        smoke = ROOT / "Tests/smoke.cjs"
+        output = await command(folder, "node", str(smoke if smoke.is_file() else ROOT / "smoke.cjs"))
         self.log("test", label + " · " + output)
 
     async def merge(self, commits):
@@ -122,6 +140,10 @@ class Integration:
             await self.test(self.target, "Birleşik sürüm" if final else f"Ara sürüm {i}")
             if await git(self.target, "status", "--porcelain"):
                 raise RuntimeError("Test sırasında birleşik çalışma alanı değişti")
+        if self.run.get("merge") == "manual":
+            self.run["decision"] = "manual"
+            self.log("stage", f"Test edilen dal elle birleştirme için korundu · {self.branch} · {tested[:9]}")
+            return
         if await self.clean_base() != self.base:
             raise RuntimeError("Ana dal ilerledi. Test edilen dal korundu.")
         await git(ROOT, "merge", "--ff-only", tested)

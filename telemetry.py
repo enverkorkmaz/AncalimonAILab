@@ -421,12 +421,14 @@ def summary(db, now=None, focus=None):
             r = json.loads(raw)
             if focus and r.get("conductor") != focus and str(r["id"]) != focus:
                 continue
+            lead = next((uid(a.get("thread")) for a in r.get("lanes", [])
+                         if a.get("lane") == "lead" and not a.get("supplied")), None)
             agents = [
                 dict(
                     agent(a),
                     lane=a.get("lane", "single"),
                     thread=uid(a.get("thread")),
-                    parent=r.get("conductor"),
+                    parent=(lead if lead and a.get("lane") != "lead" else r.get("conductor")),
                 )
                 for a in r.get("lanes", [r])
                 if not a.get("supplied") and uid(a.get("thread")) not in tracked
@@ -435,7 +437,7 @@ def summary(db, now=None, focus=None):
             result.append(
                 {
                     "id": str(r["id"]),
-                    "project": "Ancalimon AI Lab",
+                    "project": "OkxWaveLab" if r.get("workspace")=="okx" else "Ancalimon AI Lab",
                     "status": r["status"],
                     "start": r.get("start"),
                     "end": r.get("end"),

@@ -8,17 +8,19 @@ import shutil
 import sqlite3
 import time
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 import uvicorn
-from integration import ALLOWED, Integration, scopes
+from integration import ALLOWED, Integration, scopes, source_map, source_path
+from Lab.Backend import launcher
 import memory
 import brain_view
 import telemetry
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / ".runtime"
@@ -122,10 +124,12 @@ def memory_state(run_id):
     return json.loads(row[0]) if row else None
 
 
-def enqueue(run):
+def enqueue(run, confirmed=None):
     global revision
     rid = run["id"]
-    record = memory_state(rid) or {"id": rid, "status": "queued", "merged": run["merged"]}
+    record = memory_state(rid) or {"id": rid, "status": "queued", "merged": run.get("merged")}
+    if confirmed:
+        record.setdefault("confirmed",confirmed)
     if record["status"] == "saved" or rid in publications:
         return
 
@@ -149,8 +153,8 @@ def enqueue(run):
 async def resume_publications():
     for (raw,) in db.execute("SELECT data FROM runs").fetchall():
         run = json.loads(raw)
-        if memory.eligible(run):
-            state = memory_state(run["id"])
+        state = memory_state(run["id"])
+        if memory.eligible(run) or (state and state.get("confirmed") and memory.can_confirm(run)):
             if (state and state["status"] not in ("saved", "blocked")) or (not state and run.get("auto_memory")):
                 enqueue(run)
 
@@ -242,9 +246,25 @@ async def memory_list():
     return [json.loads(raw) for raw, in db.execute("SELECT data FROM publications ORDER BY id DESC")]
 
 
+class Confirmation(BaseModel):
+    summary: str = Field(min_length=3, max_length=500)
+
+
 @app.post("/memory/{run_id}")
-async def request_memory(run_id: int):
+async def request_memory(run_id: int, confirmation: Confirmation | None = None):
     run = await historical_run(run_id)
+    if memory.can_confirm(run):
+        if not confirmation:
+            raise HTTPException(422, "Doğrulanmış özet gerekli.")
+        try:
+            summary = memory.prose(confirmation.summary)
+        except memory.Hold as exc:
+            raise HTTPException(422, str(exc)) from exc
+        previous = memory_state(run_id)
+        if previous and previous.get("confirmed") != summary:
+            raise HTTPException(409, "Farklı bir özet zaten kaydedilmiş.")
+        enqueue(run, summary)
+        return memory_state(run_id)
     if not memory.eligible(run):
         raise HTTPException(409, "Doğrulanmış bir birleşim gerekli.")
     enqueue(run)
@@ -319,11 +339,14 @@ def ingest(run, obj):
                 emit(run, "edit", f"{change.get('kind')} · {change.get('path')}")
         elif item.get("type") == "agent_message" and typ == "item.completed":
             message = item.get("text", "")
-            if run.get("lane") == "lead":
+            if run.get("mode") in ("direct", "orchestra"):
+                run["result"] = clean(message, launcher.TEXT_LIMIT)
+            elif run.get("lane") == "lead":
                 run["result"] = clean(message, 40000)
             else:
                 run["result"] = clean(message)
-            emit(run, "agent", "İş bölümü hazırlanıyor" if run.get("lane") == "lead" else run["result"][:220])
+            planning = run.get("lane") == "lead" and run.get("mode") != "orchestra"
+            emit(run, "agent", "İş bölümü hazırlanıyor" if planning else run["result"][:220])
     elif typ == "turn.completed":
         run["usage"] = obj.get("usage") or {}
         run["complete"] = True
@@ -335,16 +358,13 @@ def ingest(run, obj):
         emit(run, "warn", "Tanımsız olay · " + str(typ))
 
 
-async def execute(run, workspace=None):
-    proc = None
-    planner = run.get("lane") == "lead" and not run.get("resume_from")
+def fleet_prompt(run, workspace, planner):
     prompt = ("You are a single read-only Fleet delegate. Do not delegate, use memory, "
               "change files, use network or read secrets. Inspect only project source files "
               "in current folder. Use short shell commands. Answer in Turkish in 2-4 short "
               "plain text bullets with filenames and findings, no markdown formatting. Task: " + run["task"])
     if planner:
         write = run.get("write")
-        schema = "write-plan.json" if write else "plan.json"
         count = MAX_WRITERS if write else MAX_LANES
         scope = ("Implementation only. One distinct allowed file per worker, never add unrelated edits. "
                  "main.tsx: header, dialog, logs, replay. Fleet.tsx: cards/chart. style.css and "
@@ -359,39 +379,73 @@ async def execute(run, workspace=None):
                   "gpt-6.3-astra for ambiguity, cross-cutting design and high-risk decisions. "
                   "Choose low for inventory, medium for routine tasks, high for complex work, "
                   "xhigh for difficult dependencies and max for the hardest reasoning. "
-                  "Explain choices briefly in reason. " + scope + " Goal: " + run["task"])
+                  "Explain choices briefly in reason. " + scope +
+                  (" Use logical file IDs in the file field." if write else "") + " Goal: " + run["task"])
     if workspace:
         prompt = ("You are one authorized implementation delegate, NOT the orchestrator. "
-                  "Actually edit ONLY " + run["file"] + " in this worktree. No other files, "
+                  "Actually edit ONLY " + source_path(workspace, run["file"]) + " in this worktree. No other files, "
                   "no commits, delegation, memory, installs, network or secrets. Use apply_patch. "
                   "The parent handles Git, builds, browser tests and memory. Inspect only relevant "
                   "source. Preserve existing behavior. Report edits briefly in Turkish. Task: " + run["task"])
     if run.get("resume_from"):
         prompt = ("Continue the previous read-only task. No edits, delegation, network or memory. "
                   "Report the evidence and remaining findings. Task: " + run["task"])
+    if not workspace:
+        prompt = "Project paths: " + json.dumps(source_map(ROOT)) + "\n" + prompt
+    return prompt
+
+
+def local_models():
+    return launcher.catalog(telemetry.home().parent / "models_cache.json", MODELS)
+
+
+@app.get("/launcher")
+def launcher_options():
+    return dict(models=local_models(), files=sorted(ALLOWED),
+                workspaces={"lab":"Ancalimon AI Lab", "okx":"OkxWaveLab"})
+
+
+async def execute(run, workspace=None):
+    proc = None
     process_key = (run["id"], run.get("lane", "fleet"))
+    managed = run.get("mode") in ("direct", "orchestra")
+    lead = run.get("lane") == "lead" and not run.get("resume_from")
+    planner = lead and not managed
     try:
+        if managed:
+            folder = workspace or launcher.workspace(run["workspace"])
+            if bool(workspace) != bool(run.get("write")):
+                raise ValueError("Yazma için ayrı çalışma ağacı gerekli")
+            routes = {}
+            if lead:
+                routes = {k: [e for e in levels if e in AUTO_EFFORTS]
+                          for k, levels in local_models().items() if set(levels).intersection(AUTO_EFFORTS)}
+            prompt = launcher.prompt(run, folder, routes, MAX_LANES)
+            sandbox = ["--sandbox", "workspace-write" if workspace else "read-only"]
+        else:
+            folder = workspace or ROOT
+            prompt = fleet_prompt(run, workspace, planner)
+            sandbox = ["--approve-for-me"] if workspace else ["--sandbox", "read-only"]
+        schema = "write-plan.json" if run.get("write") else "plan.json"
         cli = shutil.which("codex.exe") or shutil.which("codex")
         if not cli:
             raise RuntimeError("Codex CLI bulunamadı")
         proc = await asyncio.create_subprocess_exec(
-            cli, "exec", "--skip-git-repo-check",
-            *(["--approve-for-me"] if workspace else ["--sandbox", "read-only"]),
-
-            "--color", "never", "--json", "-C", str(workspace or ROOT), "-m", run.get("model", MODEL),
+            cli, "exec", "--skip-git-repo-check", *sandbox,
+            "--color", "never", "--json", "-C", str(folder), "-m", run.get("model", MODEL),
             "-c", "model_reasoning_effort=" + run.get("effort", "medium"),
             *(["--output-schema", str(ROOT / schema)] if planner else []),
             *(["resume", run["resume_from"]] if run.get("resume_from") else []),
-            "-", cwd=workspace or ROOT,
+            "-", cwd=folder,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=8*1024*1024)
         active_processes[process_key] = proc
         run["persistent"] = True
         emit(run, "system", "Yönetilen Codex süreci başladı")
-        proc.stdin.write(prompt.encode())
-        await proc.stdin.drain()
-        proc.stdin.close()
         async with asyncio.timeout(600):
+            proc.stdin.write(prompt.encode())
+            await proc.stdin.drain()
+            proc.stdin.close()
             while True:
                 line = await asyncio.wait_for(proc.stdout.readline(), 240)
                 if not line:
@@ -422,12 +476,16 @@ async def execute(run, workspace=None):
             if not run["verified"]:
                 finish(run, False, "Model veya efor kaydı eksik ya da istekle uyuşmuyor.")
                 return
-        if ok and planner:
-            plan = json.loads(run["result"])
-            validate(plan, run.get("write"), run.get("model", MODEL), automatic=True)
-            run["plan"] = plan
-            run["result"] = plan["reason"]
-        finish(run, ok, ("Plan hazır · " + run["result"] if planner else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
+        if ok and lead:
+            plan = json.loads(run["result"]) if planner else launcher.optional_plan(run["result"])
+            if planner or plan is not None:
+                validate(plan, run.get("write"), run.get("model", MODEL), automatic=True)
+                if managed:
+                    for item in plan["lanes"]:
+                        launcher.check_route(routes, item.get("model"), item["effort"])
+                run["plan"] = plan
+                run["result"] = plan["reason"]
+        finish(run, ok, ("Plan hazır · " + run["result"] if "plan" in run else "Çalışma tamamlandı") if ok else f"Eksik veya hatalı CLI yanıtı · çıkış {code}. Codex oturumunu kontrol edin.")
     except (Exception, asyncio.CancelledError) as exc:
         if proc and proc.returncode is None:
             try:
@@ -521,6 +579,9 @@ async def resume_agent(run_id: int, lane: str):
                verify_runtime=True, write=False)
     if root.get("conductor"):
         run["conductor"] = root["conductor"]
+    if root.get("mode") in ("direct", "orchestra"):
+        run.update(mode=root["mode"], workspace=root["workspace"],
+                   criteria=root["criteria"], brain_read=agent["brain_read"])
     runs.insert(0, run)
     del runs[20:]
     emit(run, "system", "Codex oturumu UUID ile sürdürülüyor")
@@ -533,6 +594,9 @@ def new_lane(root, lane, role, task, effort="medium", model=MODEL):
                  start=int(time.time()*1000), status="running" if lane == "lead" else "queued",
                  model=model, effort=effort, commands=[], result="")
     agent["verify_runtime"] = root.get("verify_runtime", False)
+    if root.get("mode") in ("direct", "orchestra"):
+        agent.update(mode=root["mode"], workspace=root["workspace"],
+                     criteria=root["criteria"], brain_read=root["brain_read"], write=root["write"])
     root["lanes"].append(agent)
     emit(agent, "assign", f"{role} · {task}")
     return agent
@@ -563,26 +627,39 @@ async def dispatch(children, job):
             group.create_task(worker(agent))
 
 
+async def fleet_lead(root, supplied, model):
+    role = "Orchestra" if root.get("mode") == "orchestra" else "Hazır plan" if supplied else "Ana ajan"
+    lead = new_lane(root, "lead", role, root["task"], root.get("effort", "medium"), model)
+    lead["write"] = root.get("write", False)
+    if supplied is None:
+        await execute(lead)
+    else:
+        # Keep the plan record for replay and verified publication without launching a lead.
+        lead.update(supplied=True, plan=supplied, result=supplied["reason"])
+        finish(lead, True, "Hazır plan · " + supplied["reason"])
+    if lead["status"] != "done":
+        finish(root, False, "Plan alınamadı. Alt ajanlar başlatılmadı.")
+    elif "plan" not in lead and root.get("mode") == "orchestra":
+        root["result"] = lead["result"]
+        finish(root, True, "Orchestra görevi tamamladı")
+    else:
+        return lead["plan"]["lanes"]
+
+
 async def fleet(root, supplied=None):
     try:
         job = Integration(root, emit) if root.get("write") else None
         model = root.get("model", MODEL)
-        if job:
-            job.log("stage", "Hazır plan" if supplied else "Planlama · ana ajan")
-        lead = new_lane(root, "lead", "Hazır plan" if supplied else "Ana ajan",
-                        root["task"], root.get("effort", "medium"), model)
-        lead["write"] = bool(job)
-        if supplied is None:
-            await execute(lead)
+        single_write = job is not None and root.get("mode") in ("direct", "orchestra")
+        if single_write:
+            items = [dict(role=root["mode"].title(), task=root["task"], file=root["file"],
+                          model=model, effort=root["effort"])]
         else:
-            # Keep the plan record for replay and verified publication without launching a lead.
-            lead.update(supplied=True, plan=supplied, result=supplied["reason"])
-            finish(lead, True, "Hazır plan · " + supplied["reason"])
-        if lead["status"] != "done":
-            finish(root, False, "Plan alınamadı. Alt ajanlar başlatılmadı.")
-            return
-        plan = lead["plan"]
-        items = plan["lanes"]
+            if job:
+                job.log("stage", "Hazır plan" if supplied else "Planlama · ana ajan")
+            items = await fleet_lead(root, supplied, model)
+            if items is None:
+                return
         if job:
             await job.prepare(len(items))
             job.log("stage", f"Kodlama · {len(items)} ayrı Git çalışma alanı")
@@ -596,15 +673,21 @@ async def fleet(root, supplied=None):
             children.append(a)
         await dispatch(children, job)
         ok = all(a["status"] == "done" for a in children)
-        # Complete reports remain on the cards. Keep the coordinator summary bounded.
-        root["result"] = "\n\n".join(
-            a["role"] + "\n" + a["result"][:max(200, 4800 // len(children))]
-            for a in children if a["status"] == "done")
+        if single_write:
+            root["result"] = children[0]["result"]
+        else:
+            # Complete reports remain on the cards. Keep the coordinator summary bounded.
+            root["result"] = "\n\n".join(
+                a["role"] + "\n" + a["result"][:max(200, 4800 // len(children))]
+                for a in children if a["status"] == "done")
         if ok and job:
             job.log("stage", "Fark kontrolü · dosya sahipliği")
             commits = [await job.collect(a, a["file"]) for a in children]
             await job.merge(commits)
-        finish(root, ok, ("Birleştirme ve test tamamlandı" if job else f"{len(children)} rapor alındı") if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
+        summary = "Birleştirme ve test tamamlandı" if job else f"{len(children)} rapor alındı"
+        if job and root.get("merge") == "manual":
+            summary = "Testler geçti · dal elle birleştirme için hazır"
+        finish(root, ok, summary if ok else "En az bir ajan tamamlayamadı. Mevcut raporlar korundu.")
         if ok and job and root.get("auto_memory") and memory.eligible(root):
             enqueue(root)
     except (Exception, asyncio.CancelledError) as exc:
@@ -617,7 +700,14 @@ async def fleet(root, supplied=None):
 
 
 class Task(BaseModel):
-    task: str = Field(min_length=3, max_length=900)
+    task: str = Field(min_length=3, max_length=launcher.TEXT_LIMIT)
+    mode: Literal["fleet", "orchestra", "direct"] = "fleet"
+    workspace: Literal["lab", "okx"] = "lab"
+    criteria: str = Field(default="", max_length=launcher.TEXT_LIMIT)
+    brain_read: StrictBool = False
+    save_summary: StrictBool = False
+    file: str = ""
+    merge: Literal["manual", "auto"] = "manual"
     parallel: bool = False
     write: bool = False
     auto_memory: bool = False
@@ -632,10 +722,15 @@ async def start(payload: Task):
     global worker
     if worker and not worker.done():
         raise HTTPException(409)
-    if len(payload.task.strip()) < 3 or (payload.write and not payload.parallel):
+    managed = payload.mode != "fleet"
+    if len(payload.task.strip()) < 3 or (not managed and payload.write and not payload.parallel):
         raise HTTPException(422)
     try:
         validate_route(payload.model, payload.effort)
+        if managed:
+            launcher.validate(payload, local_models())
+        elif payload.workspace != "lab":
+            raise ValueError("Fleet yalnız Lab projesinde çalışır")
         if payload.plan is not None:
             if not payload.parallel:
                 raise ValueError("Hazır plan için paralel çalışma gerekli")
@@ -648,20 +743,26 @@ async def start(payload: Task):
             validate(payload.plan, payload.write, payload.model)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    run = dict(model=payload.model, effort=payload.effort,
-               id=runs[0]["id"]+1 if runs else 1, task=clean(payload.task.strip()),
+    run = dict(model=payload.model, effort=payload.effort, mode=payload.mode,
+               id=runs[0]["id"]+1 if runs else 1, task=clean(payload.task.strip(), launcher.TEXT_LIMIT),
                status="running", start=int(time.time()*1000), events=[], commands=[], result="")
+    if managed:
+        run.update(workspace=payload.workspace, save_summary=payload.save_summary, criteria=clean(payload.criteria, launcher.TEXT_LIMIT),
+                   brain_read=payload.brain_read, file=payload.file if payload.write else "",
+                   merge=payload.merge, verify_runtime=True)
     if payload.conductor is not None:
         run["verify_runtime"] = True
         run["conductor"] = str(payload.conductor)
     runs.insert(0, run)
     del runs[20:]
-    if payload.parallel:
+    use_lanes = (payload.mode == "orchestra" or payload.write) if managed else payload.parallel
+    if use_lanes:
         run["lanes"] = []
     run["write"] = payload.write
     run["auto_memory"] = payload.write and payload.auto_memory
-    emit(run, "system", "codex exec · " + ("kod yazma" if payload.write else "salt okunur") + " · AncalimonFleet")
-    worker = asyncio.create_task(fleet(run, payload.plan) if payload.parallel else execute(run))
+    label = payload.mode.title() if managed else "AncalimonFleet"
+    emit(run, "system", "codex exec · " + ("kod yazma" if payload.write else "salt okunur") + " · " + label)
+    worker = asyncio.create_task(fleet(run, payload.plan) if use_lanes else execute(run))
     return {"id": run["id"]}
 
 

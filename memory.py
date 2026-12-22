@@ -1,5 +1,6 @@
 """Verified, restartable AvenoxBeyin publication for the panel coordinator."""
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -72,22 +73,23 @@ async def evidence(run):
             raise Hold("Commit zinciri temel sürümle eşleşmiyor.")
         parent = rev
         path = a.get("file")
-        if path not in ALLOWED or await git(ROOT, "diff", "--name-only", rev+"^", rev) != path:
+        physical = await git(ROOT, "diff", "--name-only", rev+"^", rev)
+        if path not in ALLOWED or physical not in ({path} if path=="server.py" else {path, "Lab/Frontend/"+path}):
             raise Hold("Dosya sorumluluğu uyuşmuyor.")
         original = a.get("commit", "")
         if not SHA.fullmatch(original):
             raise Hold("Ajan commit’i eksik.")
         # Detached worktrees can be pruned. Match against the saved diff too.
-        diff = await git(ROOT, "diff", "--no-ext-diff", "--no-color", rev+"^", rev, "--", path)
+        diff = await git(ROOT, "diff", "--no-ext-diff", "--no-color", rev+"^", rev, "--", physical)
         if not diff or len(diff) > 16000:
             raise Hold("Fark otomatik inceleme sınırını aşıyor veya boş.")
-        if any(k == "patch" and f"· {path} · {original[:9]}" in text and "[gizlendi]" in text
+        if any(k == "patch" and f"· {physical} · {original[:9]}" in text and "[gizlendi]" in text
                for _, k, text, *_ in run["events"]):
             raise Hold("Fark gizli veri nedeniyle maskelendi. Otomatik inceleme durdu.")
-        if not any(k == "patch" and f"· {path} · {original[:9]}" in text
+        if not any(k == "patch" and f"· {physical} · {original[:9]}" in text
                    and text.partition("\n")[2] == diff[:4800] for _, k, text, *_ in run["events"]):
             raise Hold("Kaydedilen ajan farkı Git ile eşleşmiyor.")
-        source = await git(ROOT, "show", f"{sha}:{path}")
+        source = await git(ROOT, "show", f"{sha}:{physical}")
         proofs.append({"file": path, "revision": rev, "diff": diff, "task": a["task"],
                        "tested_source": source[:40000 // len(children)]})
     return proofs
@@ -178,6 +180,14 @@ def draft(run, proofs, verdict):
     return rows, "\n\n".join(parts)
 
 
+def can_confirm(run):
+    agents = run.get("lanes") or [run]
+    return bool(run.get("save_summary") and run.get("mode") in ("direct", "orchestra")
+                and run.get("status")=="done" and run.get("result")
+                and (not run.get("write") or (run.get("merged") and run.get("tests")=="passed"))
+                and all(a.get("status")=="done" and a.get("verified") and a.get("thread") for a in agents))
+
+
 async def publish(run, record, save):
     def update(status, **fields):
         record.update(status=status, updated=int(time.time()*1000), **fields)
@@ -185,20 +195,37 @@ async def publish(run, record, save):
 
     try:
         update("checking", error="")
-        proofs = await evidence(run)
-        if "verdict" not in record:
-            update("reviewing")
-            answer = await review(proofs)
-            if not SESSION.fullmatch(answer.get("session") or ""):
-                raise Hold("Ana ajan için Beyin köprü oturumu alınamadı.")
-            rows, text = draft(run, proofs, answer)
-            update("reviewed", verdict=answer, rows=rows, text=text)
+        if "confirmed" in record:
+            if not can_confirm(run):
+                raise Hold("Görev veya çalışma kanıtı eksik.")
+            summary=prose(record["confirmed"])
+            thread=(run.get("lanes") or [run])[0]["thread"]
+            binding=await brain(thread,"session-writes","--harness","codex")
+            session=binding.get("session")
+            if not SESSION.fullmatch(session or "") or binding.get("client")!="codex":
+                raise Hold("Köprü oturumu doğrulanamadı.")
+            digest=hashlib.sha256((thread+"\n"+run["result"]).encode()).hexdigest()
+            label=f"Lab #{run['id']} · {run['workspace']} · Kullanıcı doğrulaması"
+            evidence_ref=run.get("merged") or digest
+            update("reviewed",verdict=dict(session=session,thread=thread,lesson=summary),
+                   rows=[dict(role="Kullanıcı doğrulaması",text=summary)],
+                   text=f"{label}\n\n{summary}\n\nKaynak · {evidence_ref}")
+        else:
+            digest=run["merged"]
+            proofs = await evidence(run)
+            if "verdict" not in record:
+                update("reviewing")
+                answer = await review(proofs)
+                if not SESSION.fullmatch(answer.get("session") or ""):
+                    raise Hold("Ana ajan için Beyin köprü oturumu alınamadı.")
+                rows, text = draft(run, proofs, answer)
+                update("reviewed", verdict=answer, rows=rows, text=text)
         v = record["verdict"]
         session, thread = v["session"], v["thread"]
         binding = await brain(thread, "session-writes", "--harness", "codex")
         if binding.get("session") != session or binding.get("client") != "codex":
             raise Hold("Köprü oturumu doğrulanamadı. Kayıt durduruldu.")
-        event = "ancalimon-" + run["merged"]
+        event = "ancalimon-" + digest
         source = "knowledge/concepts/" + event + ".md"
         update("writing", source=source, event=event)
         if not record.get("sha"):
@@ -215,7 +242,7 @@ async def publish(run, record, save):
         update("receipt")
         receipt = await brain(thread, "receipt", "--harness", "codex", "--session", session,
                               "--event-id", event, "--summary",
-                              f"AncalimonFleet #{run['id']} · {run['merged']}\nÖğrenilen: {v['lesson']}",
+                              f"AncalimonFleet #{run['id']} · {digest}\nÖğrenilen: {v['lesson']}",
                               "--ref", source)
         proof = receipt.get("evidence", {})
         if (receipt.get("status") not in ("succeeded", "duplicate") or receipt.get("event_id") != event
