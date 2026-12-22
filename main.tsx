@@ -12,7 +12,6 @@ import {
   Clock3,
   Command,
   FileText,
-  FolderGit2,
   History,
   Layers3,
   Network,
@@ -30,6 +29,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import "./fleet.css";
+import "./atlas.css";
 import { Team, Chart, Archive, agentsAt } from "./Fleet";
 
 type Run = {
@@ -73,62 +73,15 @@ const names = {
   warn: "Uyarı",
   error: "Hata",
 };
-function Robot() {
+function LabMark({ className = "" }) {
   return (
-    <svg viewBox="0 0 128 120" className="robot" aria-hidden="true">
-      <defs>
-        <linearGradient id="shell" x2=".2" y2="1">
-          <stop stopColor="#fff" />
-          <stop offset=".55" stopColor="#e7ebf1" />
-          <stop offset="1" stopColor="#8390a7" />
-        </linearGradient>
-        <linearGradient id="visor" x2="0" y2="1">
-          <stop stopColor="#31384a" />
-          <stop offset="1" stopColor="#070911" />
-        </linearGradient>
-      </defs>
-      <path d="M64 32V14" stroke="#9aa7c0" strokeWidth="5" />
-      <circle cx="64" cy="12" r="7" fill="#ff774b" />
-      <circle cx="62" cy="10" r="2" fill="#ffd9c7" />
-      <rect x="5" y="52" width="118" height="33" rx="12" fill="#ff774b" />
-      <path d="M33 114Q34 90 64 90T95 114Q64 125 33 114" fill="url(#shell)" />
-      <rect x="14" y="25" width="100" height="76" rx="32" fill="url(#shell)" />
-      <rect
-        x="23"
-        y="40"
-        width="82"
-        height="49"
-        rx="22"
-        fill="url(#visor)"
-        stroke="#828ba0"
-        strokeWidth="2"
-      />
-      <path
-        d="M32 57Q35 47 48 47H73"
-        fill="none"
-        stroke="#535f73"
-        strokeWidth="2"
-      />
-      {[47, 81].map((x) => (
-        <rect
-          key={x}
-          x={x - 5}
-          y="55"
-          width="10"
-          height="19"
-          rx="5"
-          fill="#ff9461"
-          style={{ filter: "drop-shadow(0 0 5px #ff6838)" }}
-        />
-      ))}
-      <path
-        d="M59 109h10"
-        stroke="#ff703e"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
+    <svg className={className} viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="currentColor" d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z" />
     </svg>
   );
+}
+function Robot() {
+  return <LabMark className="robot" />;
 }
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("ancalimon-theme") === "light" ? "light" : "dark");
@@ -375,19 +328,14 @@ function App() {
     <div className={"app " + (compact ? "compact" : "")}>
       <aside>
         <div className="brand">
-          <svg width="32" height="32" viewBox="0 0 32 32">
-            <path
-              fill="#ff7145"
-              d="M1 27 15 3h4l12 24h-8l-7-14-8 14zm11 0 5-8 4 8z"
-            />
-          </svg>
+          <LabMark />
           Ancalimon<em> AI Lab</em>
         </div>
         <section>
           <small>ÇALIŞMA ALANI</small>
           <button className="nav current" onClick={() => select(0)}>
             <Network />
-            Fleet · Canlı panel
+            Fleet
           </button>
           <button className="nav" onClick={() => open("agent")}>
             <Cpu />
@@ -399,7 +347,7 @@ function App() {
           </button>
           <button className="nav memNav" onClick={() => open("memory")}>
             <Brain />
-            AncalimonBrain
+            Brain
           </button>
           <button className="nav" onClick={() => open("history")}>
             <History />
@@ -418,11 +366,11 @@ function App() {
       </aside>
       <main>
         <header>
-          <button aria-label="Kenar çubuğu" onClick={() => toggle(!compact)}>
+          <button aria-expanded={!compact} aria-label="Kenar çubuğu" onClick={() => toggle(!compact)}>
             <PanelLeft />
           </button>
-          <FolderGit2 /> AncalimonFleet <ChevronRight />
-          <span>Canlı panel</span>
+          <LabMark className="header-mark" /> Ancalimon AI Lab <ChevronRight />
+          <span>Fleet</span>
           <div className="push" />
           <button className="theme-toggle" aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
             {theme === "dark" ? <Sun /> : <Moon />}
@@ -451,7 +399,7 @@ function App() {
         <article>
           <div className="heading">
             <div>
-              <small>FLEET / {run ? id(run.id) : "01"}</small>
+              <small>{run && id(run.id)}</small>
               <h1>Görev akışı</h1>
             </div>
             <div className="push" />

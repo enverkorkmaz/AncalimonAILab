@@ -1,0 +1,110 @@
+/* Atlas — common light field and material system */
+body {
+  --line: light-dark(#ffffff90, #ffffff26);
+  --mut: light-dark(#35446a, #c1cfdf);
+  --orange: light-dark(#303bb1, #91f6dc);
+  --glass: light-dark(#f6faffad, #14202d9e);
+  --tint: light-dark(#ffffff65, #f3faff10);
+  --surface: light-dark(#edf3ff, #172535);
+  --sky: radial-gradient(ellipse at 0 0, #cf6747, transparent 32%),
+    radial-gradient(ellipse at 100% 100%, #e9b683, transparent 31%),
+    radial-gradient(ellipse at 98% 22%, #c8edfa, transparent 46%),
+    radial-gradient(ellipse at 0 76%, #623c91, transparent 51%),
+    linear-gradient(137deg, #764775, #2858bc 34%, #839cf1 60%, #89c5f0);
+  --night: radial-gradient(ellipse at 12% 12%, #176d66, transparent 38%),
+    radial-gradient(ellipse at 80% 12%, #423b71, transparent 36%),
+    radial-gradient(ellipse at 77% 95%, #68442f, transparent 27%),
+    linear-gradient(120deg,#082926,#101725 85%);
+  --field: var(--night);
+  color: light-dark(#142248,#f5f9ff);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+[data-theme="light"] body { --field: var(--sky); }
+.app {
+  background: var(--field) fixed;
+  grid-template-columns: 248px minmax(0,1fr);
+  padding: 14px;
+  gap: 14px;
+}
+.app > aside, main, .panel, dialog {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: inset 0 1px #ffffff14, 0 12px 36px #09143112;
+}
+.app > aside { top: 14px; height: calc(100dvh - 28px); }
+main { min-width: 0; background: light-dark(#edeeff85,#06172255); }
+.brand { font-size: 18px; padding-inline: 20px; }
+.brand svg, .header-mark, .cap > svg, .replay { color: var(--orange); }
+header .header-mark { display: none; }
+.compact .header-mark { display: block; }
+header, .brand { height: 64px; }
+header { font-size: 15px; letter-spacing: -.02em; }
+header svg, .connection, .nav, .past, .foot, .stat, .commands { color: inherit; }
+.nav, .past, .badge, .stat { border-radius: 13px; }
+.nav.current, .nav:hover, .past:hover, .past.selected, .badge, .stat, .theme-toggle {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: none;
+}
+.nav.current { font-weight: 650; }
+.theme-toggle { padding: 10px; border-radius: 50%; }
+.primary, .primary:hover {
+  border-radius: 30px;
+  background: light-dark(#3641bb,#9ef3dc);
+  color: light-dark(white,#092c2a);
+}
+.primary:hover { filter: brightness(1.08); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+h1 { font-size: clamp(25px,2.5vw,38px); letter-spacing: -.045em; line-height: 1.2; font-weight: 620; }
+.heading small:empty { display: none; }
+.heading { margin-bottom: 22px; }
+.panel { border-radius: 18px; }
+.canvas.panel, .brain-orbit {
+  background: radial-gradient(#ffffff36 .8px, transparent 1px) center / 17px 17px,
+    linear-gradient(light-dark(#ffffff55,#06152b18),light-dark(#ffffff82,#06152b18)), var(--field);
+}
+.canvas .cap, .prompt, .branch, .branch:hover {
+  background: var(--glass);
+  border-color: var(--line);
+  backdrop-filter: blur(18px);
+}
+.prompt { border-radius: 25px; padding-inline: 19px; }
+.prompt span { color: inherit; }
+.halo, .brain-center, .brain-node {
+  background: linear-gradient(145deg,#ffffff40,transparent 56%),var(--glass);
+  border: 1px solid #ffffff85;
+  box-shadow: inset 0 0 16px #ffffff25, 0 12px 32px #0f1d4c24;
+  color: var(--orange);
+  border-radius: 50%;
+  backdrop-filter: blur(12px);
+}
+.halo, .brain-center { isolation: isolate; }
+.halo::before, .brain-center::before {
+  content: ""; position: absolute; inset: -10%; border-radius: 50%;
+  border: 1px solid #ffffff75; outline: 1px dashed #ffffff55; outline-offset: 6px;
+  pointer-events: none;
+}
+.halo { position: relative; display: grid; place-items: center; }
+.halo .robot { width: 54%; height: 54%; }
+.tile, .tile.green { background: var(--glass); border-color: var(--line); color: var(--orange); }
+dialog { background: var(--surface); }
+dialog::backdrop { background: #03153352; backdrop-filter: blur(14px); }
+dialog textarea, dialog select { font: inherit; }
+@media (max-width:1100px) {
+  .app { grid-template-columns: minmax(0,1fr); }
+  header .header-mark { display: block; }
+}
+@media (max-width:780px) {
+  .app { padding: 6px; }
+  header { gap: 7px; font-size: 14px; }
+  header .primary { padding: 9px 12px; gap: 4px; font-size: 13px; }
+  article { padding-block: 16px; }
+  .heading { margin-bottom: 14px; }
+  .heading .stat { margin-left: auto; }
+  .mobile { padding: 6px; }
+  .graph { padding-inline: 2%; }
+}
+@media (max-width:365px) {
+  header .header-mark { display: none; }
+}
