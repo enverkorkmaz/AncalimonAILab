@@ -13,6 +13,7 @@ Başlangıç: Lab `dd71c51`, Agent Panel `399c5f5`. Her iki yerel main ilgili Gi
 - Python unittest: 37 geçti (Fleet, Git, memory, routing, telemetry).
 - TypeScript + Vite build ve Edge smoke: geçti (1/2/5/20 alt ajan, mobil/masaüstü, geçmiş, telemetri, model/efor, tekrar ve görev penceresi).
 - Yerel servis: gerçek geçmiş, hafıza kayıt referansları ve telemetri uçları yanıt verdi; tema tercihi yeniden yüklemede korundu.
-- SQLite: quick_check ve kaynak/destinasyon satır eşitliği doğrulandı.
+- SQLite: quick_check ve kaynak/hedef satır eşitliği doğrulandı.
+- Lab ana deposundan detached worktree ile Fleet’in gerçek entegrasyon test kapısı ve iki Orchestra istemci testi geçti. İki tarihsel Fleet görevinin beş dosya katkısı Git geçmişinden yeniden doğrulandı.
 
 Canlı model çağrısı veya yeni özellik eklenmedi. Örnek Brain bilgi haritası tarihsel tasarım olarak Git geçmişinde kalır. Eski Agent Panel deposunun silinmesi veya arşivlenmesi kullanıcı kararı bekler.
