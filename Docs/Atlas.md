@@ -6,3 +6,13 @@ Başlangıç dce5ea4. Ana oturum arayüz ve testlerden sorumlu. Luna yalnız bel
 2. Fleet görev akışı, ajanlar, Orchestra ölçümleri ve geçmiş ortak kabukta kalacak. Görev oluşturma ve tema değişimi üstte. Dar ekranda tek sütun.
 3. Brain içinde gerçek not haritası, kaynak ayrıntısı, arama ve son kayıtlar. Özel içerik yalnız yerel servisten gelir. Örnek kayıt eklenmez.
 4. Her adımın durumunu commit geçmişinden doğrula. Kapanış için npm run build, py -3.12 -m unittest discover, node smoke.cjs ve tarayıcıda açık/koyu, geniş/dar kontrolü.
+
+## Uygulama ve karşılaştırma
+
+29258ff tasarım kararı, 906c7e2 ortak kabuk, d9ec688 gerçek kaynak haritası ve görev akışı. Son düzeltmeler bu belgenin güncellendiği commit içinde. Windows alt süreçleri Git indeksine yazamadığı için kayıtları ana oturum aldı.
+
+- Atlas Glass ile yerel arayüz karşılaştırıldı. Dairesel harita, sağ ayrıntı ve alttaki son kayıtlar korundu. Arama ve tür süzme soldaki kaynak listesine taşındı.
+- İlk ekranda örnek görev metinleri yerine gerçek kaynak başlıkları, yenileme ve bağlantı durumu var. Tekrar oynatma Fleet içinde kaldı.
+- Açık haritanın fazla soluk renkleri güçlendirildi. Cam düğümlerin metin kontrastı ve yazı boyutu artırıldı. Gelen ve giden çizgilerin açıklaması düzeltildi.
+- Dar görünümde harita önce gelir. Seçim ayrıntıya kaydırır. Uzun entegrasyon günlükleri Fleet akışının altına alındı.
+- Derleme, 40 Python ve 2 Orchestra testi, smoke.cjs geçti. Canlı servis yerleşimi IAB içinde kontrol edildi. Yerel Edge ölçümünde 1586, 1122, 390 ve 320 px genişlikte Brain yatay taşmadı. Devamda iki temada kullanıcı geri bildirimini değerlendir. Gerçek yazma görevi başlatılmadı.

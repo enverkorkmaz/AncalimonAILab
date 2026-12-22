@@ -80,7 +80,7 @@ function KnowledgeMap({ catalog, selected, onSelect }: { catalog: Catalog; selec
         {points.map(({ note, x, y }) => <path key={note.id} fill="none" d={`M50 50 Q${(x + 50)/2 + (y - 50)/6} ${(y + 50)/2 - (x - 50)/6} ${x} ${y}`} className={outgoing.some(n => n.id === note.id) ? "brain-edge-out" : "brain-edge-in"} />)}
       </svg>
       <div className="brain-center" title={selected.title}><Brain /><strong>{short(selected.title, 32)}</strong><small>{kindLabel(selected)}</small></div>
-      {points.map(({ note, x, y }) => <button className="brain-node" style={{ left: `${x}%`, top: `${y}%` }} key={note.id} title={note.title} onClick={() => onSelect(note.id)}><BookOpen /><span>{short(note.title, 24)}</span></button>)}
+      {points.map(({ note, x, y }) => <button className="brain-node" style={{ left: `${x}%`, top: `${y}%` }} key={note.id} title={note.title} aria-label={note.title} onClick={() => onSelect(note.id)}><BookOpen /><span>{short(note.title, 24)}</span></button>)}
       {!related.length && <p className="brain-map-empty">Bu notta haritada çözülebilen bağlantı yok.</p>}
     </div>
     <div className="brain-map-legend"><span><i /> Giden bağlantı</span><span><i /> Gelen bağlantı</span></div>
@@ -117,10 +117,10 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
     return () => window.clearInterval(interval);
   }, []);
   useEffect(() => {
-    setDetail(undefined); setDetailError("");
+    setDetail(previous => previous?.id === selected ? previous : undefined); setDetailError("");
     if (!token || !selected || !catalog || tab !== "map") return;
     const controller = new AbortController();
-    get<Detail>("/brain/source/" + selected, token, controller.signal).then(setDetail).catch(e => { if (!controller.signal.aborted) setDetailError(e.message); });
+    get<Detail>("/brain/source/" + selected, token, controller.signal).then(setDetail).catch(e => { if (!controller.signal.aborted) { setDetail(undefined); setDetailError(e.message); } });
     return () => controller.abort();
   }, [token, selected, catalog, tab]);
   const notes = useMemo(() => (catalog?.notes || []).filter(note => {
@@ -128,7 +128,18 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
     return (kind === "all" || (kind === "knowledge" ? note.source.startsWith("knowledge/") : kind === "notes" ? note.source.startsWith("notes/") : note.kind === "companion")) && text.includes(query.trim().toLocaleLowerCase("tr-TR"));
   }), [catalog, query, kind]);
   const selectedNote = catalog?.notes.find(note => note.id === selected);
-  function openNote(id: string) { choose(id); setTab("map"); }
+  const detailPane = React.useRef<HTMLElement>(null);
+  function openNote(id: string) {
+    choose(id);
+    setTab("map");
+    requestAnimationFrame(() => {
+      const pane = detailPane.current;
+      if (!pane) return;
+      pane.scrollTop = 0;
+      if (pane.getBoundingClientRect().top > window.innerHeight / 2 || pane.getBoundingClientRect().top < 50)
+        pane.scrollIntoView({ block: "start" });
+    });
+  }
   const relatedReceipts = catalog?.receipts.filter(receipt => receipt.refs.some(ref => ref.id === selected)) || [];
   return <div className="brain-explorer">
     <div className="brain-intro"><div><span className="brain-live"><i /> {catalog ? "Yerel hafızaya bağlı" : loading ? "Bağlanıyor" : "Bağlantı yok"}</span></div><button className="brain-refresh" onClick={() => update(value => value + 1)} disabled={loading}><RefreshCw /> Yenile</button></div>
@@ -146,7 +157,7 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
         <div className="brain-note-list">{notes.map(note => <button className={"brain-note-row " + (selected === note.id ? "selected" : "")} key={note.id} aria-pressed={selected === note.id} onClick={() => openNote(note.id)}><FileText /><span><strong>{note.title}</strong><small>{kindLabel(note)} · {date(note.updated)}</small></span></button>)}{!notes.length && <p className="brain-muted">Aramayla eşleşen not yok.</p>}</div>
       </section>
       {selectedNote ? <><KnowledgeMap catalog={catalog} selected={selectedNote} onSelect={openNote} />
-        <section key={selected} className="brain-detail"><div className="brain-section-head"><FileText /><b>Kaynak ayrıntısı</b></div><div className="brain-note-heading"><small>{kindLabel(selectedNote)} · {date(selectedNote.updated)}</small><h2>{selectedNote.title}</h2><div className="brain-path">{selectedNote.source}</div></div>
+        <section ref={detailPane} className="brain-detail"><div className="brain-section-head"><FileText /><b>Kaynak ayrıntısı</b></div><div className="brain-note-heading"><small>{kindLabel(selectedNote)} · {date(selectedNote.updated)}</small><h2>{selectedNote.title}</h2><div className="brain-path">{selectedNote.source}</div></div>
           {detailError && <p role="alert" className="brain-error">{detailError}</p>}
           {!detail && !detailError && <p role="status">Kaynak okunuyor…</p>}
           {detail && <><NoteText detail={detail} onSelect={openNote} /><h3>Kaynak bağlantıları</h3><Sources refs={detail.refs} links={detail.links.map(link => link.url)} onSelect={openNote} /><details className="brain-digest"><summary>Kaynak doğrulaması</summary><small>SHA-256</small><code>{detail.sha256}</code><pre className="brain-raw-note">{detail.body}</pre></details></>}

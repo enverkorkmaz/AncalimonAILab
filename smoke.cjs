@@ -277,6 +277,10 @@ async function check() {
         assert.equal(await page.locator(".brain-node").count(), 1);
         await page.getByRole("textbox", {name: "Bilgi ara"}).fill("Fixture kaynak");
         assert.equal(await page.locator(".brain-note-row").count(), 1);
+        await page.locator(".atlas-recent button").filter({hasText:"Fixture kaynak"}).first().click();
+        await page.locator(".brain-note-heading").getByText("Fixture kaynak", {exact:true}).waitFor();
+        await page.locator(".brain-node").click();
+        await page.locator(".brain-note-heading").getByText("Fixture bilgi", {exact:true}).waitFor();
         await page.locator(".brain-node").click();
         await page.locator(".brain-note-heading").getByText("Fixture kaynak", {exact:true}).waitFor();
         await page.getByRole("button", {name: "Son kayıtlar", exact:true}).click();

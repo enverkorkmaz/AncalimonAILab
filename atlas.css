@@ -62,7 +62,7 @@ h1 { font-size: clamp(25px,2.5vw,38px); letter-spacing: -.045em; line-height: 1.
 .panel { border-radius: 18px; }
 .canvas.panel, .brain-orbit {
   background: radial-gradient(#ffffff36 .8px, transparent 1px) center / 17px 17px,
-    linear-gradient(light-dark(#ffffff55,#06152b18),light-dark(#ffffff82,#06152b18)), var(--field);
+    linear-gradient(light-dark(#ffffff18,#06152b18),light-dark(#ffffff36,#06152b18)), var(--field);
 }
 .canvas .cap, .prompt, .branch, .branch:hover {
   background: var(--glass);
@@ -153,7 +153,7 @@ dialog.brainDialog {
 .brain-layout > section, .brain-recent, .brain-fleet, .atlas-recent {
   border-radius: 20px; box-shadow: inset 0 1px #ffffff24;
 }
-.brain-library, .brain-detail { max-height: calc(var(--orbit) + 124px); overflow: auto; scrollbar-width: thin; }
+.brain-library, .brain-detail { max-height: calc(var(--orbit) + 149px); overflow: auto; scrollbar-width: thin; }
 .brain-note-list { overflow: visible; max-height: none; }
 .brain-section-head { font-size: 16px; }
 .brain-filter option { background: var(--surface); }
@@ -165,9 +165,9 @@ dialog.brainDialog {
 .brain-node { width: min(26cqw, 26cqh, 126px); padding: 7px; }
 .brain-node span:last-child, .brain-center strong {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
-  overflow: hidden; font-size: clamp(10px,2.45cqmin,13px);
+  overflow: hidden; font-size: clamp(11px,2.9cqmin,14px);
 }
-.brain-center strong { font-size: clamp(11px,2.8cqmin,16px); }
+.brain-center strong { font-size: clamp(12px,3cqmin,16px); }
 .brain-center svg, .brain-node svg { color: var(--brain-accent); }
 .brain-node:hover { background: var(--surface); }
 .brain-map-legend > span { font-size: 12px; }
@@ -202,4 +202,21 @@ dialog.brainDialog {
   .brain-center svg { width: 18px; height: 18px; }
   .brain-node, .brain-center { padding: 4px; }
   .brain-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.brain-map-legend i { height: 0; border-radius: 0; background: none; }
+.brain-detail { scroll-margin-top: 62px; }
+.brain-detail .brain-note-heading small, .brain-map .brain-muted { padding: 0; }
+.brain-map .brain-muted { margin: 0 14px 6px; }
+.brain-note-row small, .brain-path { font-size: 11px; letter-spacing: normal; }
+.brain-map .brain-node, .brain-center { background-color: light-dark(#ffffff80,#0a1b2c85); }
+.brain-map .brain-node:focus-visible { outline-offset: 3px; }
+.brain-edges path { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+.brain-edges .brain-edge-in { stroke-dasharray: 5 4; }
+.pipeline { margin-top: 16px; }
+@media (min-width:781px) {
+  .team .canvas, .team .outputs { height: clamp(494px,52vh,630px); }
+}
+@media (max-width:360px) {
+  .brain-node svg { display: none; }
+  .brain-tabs button { font-size: 11px; gap: 3px; padding: 6px 4px; }
 }
