@@ -68,27 +68,26 @@ function KnowledgeMap({ catalog, selected, onSelect }: { catalog: Catalog; selec
   const incoming = catalog.edges.filter(edge => edge.target === selected.id).map(edge => byId.get(edge.source)).filter(Boolean) as Note[];
   const outgoing = catalog.edges.filter(edge => edge.source === selected.id).map(edge => byId.get(edge.target)).filter(Boolean) as Note[];
   const related = [...new Map([...incoming, ...outgoing].map(note => [note.id, note])).values()];
-  const visible = related.slice(0, 10);
+  const visible = related.slice(0, 5);
   const points = visible.map((note, i) => {
-    const angle = -Math.PI / 2 + 2 * Math.PI * i / visible.length;
-    return { note, x: 50 + 36 * Math.cos(angle), y: 50 + 36 * Math.sin(angle) };
+    const angle = Math.PI / 2 + 2 * Math.PI * i / visible.length;
+    return { note, x: 50 + 34 * Math.cos(angle), y: 50 + 34 * Math.sin(angle) };
   });
   return <section className="brain-map" aria-label="Bilgi haritası">
     <div className="brain-section-head"><Network /><b>Bilgi haritası</b><small>{related.length} ilişkili kaynak</small></div>
     <div className="brain-orbit">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="brain-edges">
-        <ellipse cx="50" cy="50" rx="36" ry="36" fill="none" strokeDasharray="1 2" className="brain-orbit-ring" />
-        {points.map(({ note, x, y }) => <line key={note.id} x1="50" y1="50" x2={x} y2={y} className={outgoing.some(n => n.id === note.id) ? "brain-edge-out" : "brain-edge-in"} />)}
+        {points.map(({ note, x, y }) => <path key={note.id} fill="none" d={`M50 50 Q${(x + 50)/2 + (y - 50)/6} ${(y + 50)/2 - (x - 50)/6} ${x} ${y}`} className={outgoing.some(n => n.id === note.id) ? "brain-edge-out" : "brain-edge-in"} />)}
       </svg>
-      <div className="brain-center" title={selected.title}><Brain /><strong>{short(selected.title, 42)}</strong><small>{kindLabel(selected)}</small></div>
-      {points.map(({ note, x, y }) => <button className="brain-node" style={{ left: `${x}%`, top: `${y}%` }} key={note.id} title={note.title} onClick={() => onSelect(note.id)}><span className="brain-node-dot" /><span>{short(note.title, 33)}</span></button>)}
+      <div className="brain-center" title={selected.title}><Brain /><strong>{short(selected.title, 32)}</strong><small>{kindLabel(selected)}</small></div>
+      {points.map(({ note, x, y }) => <button className="brain-node" style={{ left: `${x}%`, top: `${y}%` }} key={note.id} title={note.title} onClick={() => onSelect(note.id)}><BookOpen /><span>{short(note.title, 24)}</span></button>)}
       {!related.length && <p className="brain-map-empty">Bu notta haritada çözülebilen bağlantı yok.</p>}
     </div>
     <div className="brain-map-legend"><span><i /> Giden bağlantı</span><span><i /> Gelen bağlantı</span></div>
     {related.length > visible.length && <small className="brain-muted">Diğer bağlantılar kaynak ilişkileri listesinde görülebilir.</small>}
-    <div className="brain-relationships">
+    <details className="atlas-links"><summary>Kaynak ilişkileri ({related.length})</summary><div className="brain-relationships">
       {[{ title: "Bağlandığı kaynaklar", notes: outgoing }, { title: "Bu nota bağlananlar", notes: incoming }].map(group => <div key={group.title}><h4>{group.title} <span>{group.notes.length}</span></h4>{group.notes.map(note => <button key={note.id} onClick={() => onSelect(note.id)} title={note.title}><GitBranch />{note.title}</button>)}{!group.notes.length && <small>Bağlantı yok</small>}</div>)}
-    </div>
+    </div></details>
   </section>;
 }
 
@@ -109,7 +108,7 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
     setLoading(true);
     get<Catalog>("/brain/catalog", token, controller.signal).then(result => {
       setCatalog(result); setError("");
-      choose(current => result.notes.some(n => n.id === current) ? current : (result.notes.find(n => n.source.startsWith("knowledge/concepts/") && !n.source.endsWith("index.md")) || result.notes[0])?.id || "");
+      choose(current => result.notes.some(n => n.id === current) ? current : (result.notes.find(n => n.source === "knowledge/concepts/ancalimon-ai-lab.md") || result.notes.find(n => n.source.startsWith("knowledge/concepts/") && !n.source.endsWith("index.md")) || result.notes[0])?.id || "");
     }).catch(e => { if (!controller.signal.aborted) { setCatalog(undefined); setError(e.message); } }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [token, refresh]);
@@ -132,13 +131,7 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
   function openNote(id: string) { choose(id); setTab("map"); }
   const relatedReceipts = catalog?.receipts.filter(receipt => receipt.refs.some(ref => ref.id === selected)) || [];
   return <div className="brain-explorer">
-    <div className="brain-intro"><div><span className="brain-live"><i /> {catalog ? "Yerel hafızaya bağlı" : loading ? "Bağlanıyor" : "Bağlantı yok"}</span><h1>AncalimonBrain</h1><p>Bilgi haritası, öğrenimler ve kaynaklı çalışma kayıtları.</p></div><button className="brain-refresh" onClick={() => update(value => value + 1)} disabled={loading}><RefreshCw /> Yenile</button></div>
-    <div className="brain-stats">
-      <div><BookOpen /><strong>{catalog ? catalog.notes.filter(n => n.source.startsWith("knowledge/")).length : "—"}</strong><span>Bilgi notu</span></div>
-      <div><FileText /><strong>{catalog ? catalog.notes.length : "—"}</strong><span>Görüntülenebilir kaynak</span></div>
-      <div><Network /><strong>{catalog ? catalog.edges.length : "—"}</strong><span>Not bağlantısı</span></div>
-      <div><Clock3 /><strong>{catalog ? catalog.receipt_total : "—"}</strong><span>Son 365 günlük kayıt</span></div>
-    </div>
+    <div className="brain-intro"><div><span className="brain-live"><i /> {catalog ? "Yerel hafızaya bağlı" : loading ? "Bağlanıyor" : "Bağlantı yok"}</span></div><button className="brain-refresh" onClick={() => update(value => value + 1)} disabled={loading}><RefreshCw /> Yenile</button></div>
     <nav className="brain-tabs" aria-label="Brain bölümleri">
       <button aria-pressed={tab === "map"} onClick={() => setTab("map")}><Network /> Bilgi haritası</button>
       <button aria-pressed={tab === "recent"} onClick={() => setTab("recent")}><Clock3 /> Son kayıtlar</button>
@@ -153,15 +146,28 @@ export function BrainExplorer({ token, archive, loadError }: { token: string; ar
         <div className="brain-note-list">{notes.map(note => <button className={"brain-note-row " + (selected === note.id ? "selected" : "")} key={note.id} aria-pressed={selected === note.id} onClick={() => openNote(note.id)}><FileText /><span><strong>{note.title}</strong><small>{kindLabel(note)} · {date(note.updated)}</small></span></button>)}{!notes.length && <p className="brain-muted">Aramayla eşleşen not yok.</p>}</div>
       </section>
       {selectedNote ? <><KnowledgeMap catalog={catalog} selected={selectedNote} onSelect={openNote} />
-        <section className="brain-detail"><div className="brain-section-head"><FileText /><b>Kaynak ayrıntısı</b></div><div className="brain-note-heading"><small>{kindLabel(selectedNote)} · {date(selectedNote.updated)}</small><h2>{selectedNote.title}</h2><div className="brain-path">{selectedNote.source}</div></div>
+        <section key={selected} className="brain-detail"><div className="brain-section-head"><FileText /><b>Kaynak ayrıntısı</b></div><div className="brain-note-heading"><small>{kindLabel(selectedNote)} · {date(selectedNote.updated)}</small><h2>{selectedNote.title}</h2><div className="brain-path">{selectedNote.source}</div></div>
           {detailError && <p role="alert" className="brain-error">{detailError}</p>}
           {!detail && !detailError && <p role="status">Kaynak okunuyor…</p>}
           {detail && <><NoteText detail={detail} onSelect={openNote} /><h3>Kaynak bağlantıları</h3><Sources refs={detail.refs} links={detail.links.map(link => link.url)} onSelect={openNote} /><details className="brain-digest"><summary>Kaynak doğrulaması</summary><small>SHA-256</small><code>{detail.sha256}</code><pre className="brain-raw-note">{detail.body}</pre></details></>}
           {!!relatedReceipts.length && <><h3>İlişkili kayıtlar <span>{relatedReceipts.length}</span></h3>{relatedReceipts.slice(0, 5).map(receipt => <ReceiptCard receipt={receipt} onSelect={openNote} key={receipt.id} />)}</>}
         </section></> : <div className="brain-no-notes">Görüntülenebilir kaynak bulunamadı.</div>}
     </div>}
+    {catalog && tab === "map" && <section className="atlas-recent">
+      <div className="brain-section-head"><Clock3 /><b>Son kayıtlar</b><button onClick={() => setTab("recent")}>Tümünü gör <ArrowUpRight /></button></div>
+      <div>{catalog.notes.filter(note => !note.source.endsWith("/index.md")).slice(0,5).map(note =>
+        <button key={note.id} onClick={() => openNote(note.id)} aria-pressed={note.id === selected}>
+          <FileText /><span><strong>{note.title}</strong><small>{date(note.updated)}</small></span>
+        </button>)}</div>
+    </section>}
     {catalog && tab === "recent" && <div className="brain-recent"><div className="brain-section-head"><Clock3 /><b>Son kaynaklı kayıtlar</b><small>{catalog.receipts.length} / {catalog.receipt_total}</small></div><p className="brain-muted">Makbuzlar ajanların çalışma beyanlarıdır. Yazım kanıtı, kaynağın değiştiğini gösterir.</p><div className="brain-learnings"><h3>Son güncellenen bilgi notları</h3>{catalog.notes.filter(note => note.source.startsWith("knowledge/") && !note.source.endsWith("/index.md")).slice(0, 5).map(note => <button key={note.id} onClick={() => openNote(note.id)}><BookOpen /><span><strong>{note.title}</strong><small>{date(note.updated)}</small></span><ArrowUpRight /></button>)}</div>{catalog.receipts.length ? catalog.receipts.map(receipt => <ReceiptCard key={receipt.id} receipt={receipt} onSelect={openNote} />) : <p>Henüz görünür makbuz yok.</p>}</div>}
     {tab === "fleet" && <div className="brain-fleet">{loadError ? <p role="alert">Panel kayıtları alınamadı.</p> : archive.length ? archive.map(m => <MemoryCard item={m} key={m.id} runId={m.id} token={token} />) : <p>Henüz kayıt yok. Testleri geçen ve ana dala alınan yazma görevleri burada görünür.</p>}</div>}
+    <div className="brain-stats">
+      <div><BookOpen /><strong>{catalog ? catalog.notes.filter(n => n.source.startsWith("knowledge/")).length : "—"}</strong><span>Bilgi notu</span></div>
+      <div><FileText /><strong>{catalog ? catalog.notes.length : "—"}</strong><span>Görüntülenebilir kaynak</span></div>
+      <div><Network /><strong>{catalog ? catalog.edges.length : "—"}</strong><span>Not bağlantısı</span></div>
+      <div><Clock3 /><strong>{catalog ? catalog.receipt_total : "—"}</strong><span>Son 365 günlük kayıt</span></div>
+    </div>
     {catalog && <footer className="brain-footer">Salt okunur yerel görünüm · Son yenileme {date(catalog.refreshed_at)}{catalog.truncated ? " · Kaynak görüntüleme sınırına ulaşıldı" : ""}</footer>}
   </div>;
 }

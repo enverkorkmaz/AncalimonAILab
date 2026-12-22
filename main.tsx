@@ -396,6 +396,13 @@ function App() {
             Yeni görev
           </button>
         </header>
+        <nav aria-label="Lab" className="lab-dock">
+          <button onClick={() => select(0)}><Network />Fleet</button>
+          <button onClick={() => open("agent")}><Cpu />Ajanlar</button>
+          <button onClick={() => open("telemetry")}><Gauge />Orchestra</button>
+          <button onClick={() => open("memory")}><Brain />Brain</button>
+          <button onClick={() => open("history")}><History />Geçmiş</button>
+        </nav>
         <article>
           <div className="heading">
             <div>
@@ -403,24 +410,6 @@ function App() {
               <h1>Görev akışı</h1>
             </div>
             <div className="push" />
-            <button
-              className="mobile memNav"
-              onClick={() => open("memory")}
-              aria-label="AncalimonBrain"
-            >
-              <Brain />
-            </button>
-            <button
-              className="mobile meterLink"
-              aria-label="Telemetri"
-              onClick={() => open("telemetry")}
-            >
-              <Gauge />
-            </button>
-            <button className="mobile" onClick={() => open("history")}>
-              <History />
-              Geçmiş
-            </button>
             <div className="stat">
               <Clock3 />
               {String(Math.floor(duration / 60)).padStart(2, "0")}:
@@ -432,56 +421,6 @@ function App() {
             </div>
             <div className="badge">{completedCommands} komut tamamlandı</div>
           </div>
-          {run?.write && (
-            <section className="pipeline panel">
-              <b>
-                Entegrasyon ·{" "}
-                {run.events.filter((e) => e[1] === "stage").at(-1)?.[2] ||
-                  "Hazırlanıyor"}
-              </b>
-              <div>
-                {[
-                  "Hazırlık",
-                  "Planlama",
-                  "Kodlama",
-                  "Fark kontrolü",
-                  "Birleştirme",
-                  "Test",
-                  "Ana dala alındı",
-                ].map((x, i) => {
-                  const done = run.events.some(
-                    (e) => e[1] === "stage" && e[2].startsWith(x + " ·"),
-                  );
-                  return (
-                    <span key={i} className={done ? "reached" : ""}>
-                      {i + 1} {x}
-                    </span>
-                  );
-                })}
-              </div>
-              {run.events
-                .filter((e) => ["patch", "test", "error"].includes(e[1]))
-                .map(([ts, k, v], i) => (
-                  <details key={i}>
-                    <summary>
-                      {time(ts)} · {names[k]} ·{" "}
-                      {v.split(String.fromCharCode(10))[0]}
-                    </summary>
-                    <pre>{v}</pre>
-                  </details>
-                ))}
-            </section>
-          )}
-          {run?.merged && run.status === "done" && !playing && (
-            <MemoryCard
-              item={
-                data.memory?.find((m) => m.id === run.id) ||
-                archive.find((m) => m.id === run.id)
-              }
-              runId={run.id}
-              token={data.key}
-            />
-          )}
           {run?.lanes ? (
             <Team
               run={run}
@@ -623,6 +562,56 @@ function App() {
             </div>
           )}
           {run && <Chart run={run} now={now} filter={filter} choose={choose} />}
+          {run?.write && (
+            <section className="pipeline panel">
+              <b>
+                Entegrasyon ·{" "}
+                {run.events.filter((e) => e[1] === "stage").at(-1)?.[2] ||
+                  "Hazırlanıyor"}
+              </b>
+              <div>
+                {[
+                  "Hazırlık",
+                  "Planlama",
+                  "Kodlama",
+                  "Fark kontrolü",
+                  "Birleştirme",
+                  "Test",
+                  "Ana dala alındı",
+                ].map((x, i) => {
+                  const done = run.events.some(
+                    (e) => e[1] === "stage" && e[2].startsWith(x + " ·"),
+                  );
+                  return (
+                    <span key={i} className={done ? "reached" : ""}>
+                      {i + 1} {x}
+                    </span>
+                  );
+                })}
+              </div>
+              {run.events
+                .filter((e) => ["patch", "test", "error"].includes(e[1]))
+                .map(([ts, k, v], i) => (
+                  <details key={i}>
+                    <summary>
+                      {time(ts)} · {names[k]} ·{" "}
+                      {v.split(String.fromCharCode(10))[0]}
+                    </summary>
+                    <pre>{v}</pre>
+                  </details>
+                ))}
+            </section>
+          )}
+          {run?.merged && run.status === "done" && !playing && (
+            <MemoryCard
+              item={
+                data.memory?.find((m) => m.id === run.id) ||
+                archive.find((m) => m.id === run.id)
+              }
+              runId={run.id}
+              token={data.key}
+            />
+          )}
           <div className="panel terminal">
             <div className="cap">
               <Terminal />
@@ -665,12 +654,16 @@ function App() {
         onClose={() => open("")}
       >
         <div className="cap">
+          {modal === "memory" && <LabMark />}
           {modal === "telemetry"
             ? "Telemetri · Kota ve görevler"
             : modal === "memory"
               ? "AncalimonBrain · Bilgi merkezi"
               : title}
           <div className="push" />
+          {modal === "memory" && <button className="theme-toggle" aria-label={theme === "dark" ? "Açık tema" : "Koyu tema"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </button>}
           <button aria-label="Kapat" onClick={() => open("")}>
             <X />
           </button>
