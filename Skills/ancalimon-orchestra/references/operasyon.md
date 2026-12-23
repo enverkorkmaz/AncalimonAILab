@@ -42,3 +42,19 @@ Dizin ve sembol keşfinden sonra yalnız gereken bölümleri oku. Değişmeyeni 
 Teslimde STATUS (completed / partial / blocked), RESULT, CHANGED FILES, VERIFICATION (komut ve sonuç), RISKS ve INTEGRATION alanlarından gerekenleri kullan. Önce fark ve kanıta bak, kritik riskte derinleş. Tasarruf için kontrol atlama.
 
 Tekrarlanan okumalar, uzun hata ayıklama, yeni bağımsız paket veya worker kaybında da kalan işleri yeniden bölmeyi değerlendir. Checkpoint bağlamı küçültmez. Daralmadan SHA, sahipler, sözleşme, kanıt, açık iş ve sonraki adımı kaydet. Gerekirse yeni oturumda bu özeti güncel durumla doğrula. Resume geçmişi sürdürebilir.
+
+## Test ve bekleme
+
+1. Önce kabul listesini çıkar. Her kontrol için sahip, önkoşul, başarı kanıtı ve makul zaman aşımı belirle. Çalışma dizini, araçlar, yazılabilir geçici alan, fixture, tarayıcı ve loopback gibi yalnız gereken önkoşulları mevcut kanıttan veya tek kısa kontrolden doğrula.
+2. Bağımsız kontrolleri tek çağrıda topla. Ayrı çıktılar, portlar ve veritabanları varsa paralel çalıştırabilirsin. Paylaşılan kaynakları sırala. Her çıkış kodunu koru. Hatalı önkoşul yalnız ona bağlı işleri engeller. Örneğin derleme başarısızsa eski dist ile arayüzü doğrulama.
+3. İlk beklemeyi önceki süre ve araç sınırlarına göre seç. Kısa kontrollerde 10–30 sn, regresyon veya tarayıcıda 60–120 sn, worker için 60–180 sn başlangıç örnekleridir. Erken bitişte hemen dön. Dış araç ve iç süreç beklemelerini birlikte ayarla. İç bekleme daha kısaysa aynı araç çağrısında süreç tanıtıcısıyla devam et. Milisaniyelik erken dönüşü yalnız gerçekten örtüşecek iş varsa kullan.
+4. Araçtan erken dönüş işlemin zaman aşımı değildir. Süreci tekrar başlatma. Bağımsız iş bittiyse aynı tanıtıcıyla uzun bekle. Tamamlanma bildirimi varsa onu kullan. Karar gerektirmeyen durum sorgularını modele taşıma. Gerçek zaman aşımında yalnız sahip olunan süreci durdur, kısmi çıktıyı koru. Ortam engelinde etkilenen grubu ayır. Aynı hatayı koşullar değişmeden tekrarlama.
+5. Kabul listesiyle sonuçları tek tek eşleştir. Başarıda ad, durum, sayı ve süre yeterli. Hata veya eksikte ilgili günlükten ilk somut hata, dosya ve satırı al. Atlanan, engellenen, hiç koşmayan veya kanıtı eksik testler açık kalır. Alternatif testin neyi doğrulamadığını belirt. Kapsamı küçültme.
+
+### Lab örneği
+
+Fiziksel kökte bağımlılıklar hazırsa `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` tek komutta build, skill testleri, tüm uygulama testleri ve Edge smoke çalıştırır. Uygulama testleri ve Edge güncel dist ister. Skill testleri bağımsızdır. Kurulum, göreve özel kabul ve kayıtlı oturum gerektiren canlı Economy testi ayrı kalır. Gerekenleri plana ayrıca ekle. Tek hedef test için tam paketi gereksiz yere başlatma.
+
+Yardımcı sırayla çalışır. Yalnız tüm kontroller PASSED ise çıkış 0. FAILED hata, TIMEOUT süre aşımı, BLOCKED eksik araç veya bağımlılık, SKIPPED atlama, NOT_RUN sıfır test veya doğrulanamayan sonuçtur. `tree_cleanup_unconfirmed` varsa alt süreçlerin durduğunu doğrulamadan aynı kaynakları kullanma. Özel günlükler her çağrıda ayrı `.runtime/verification/` dizininde kalır.
+
+Başka bir güvenilir yerel planda Python ile `run([Check("unit", [sys.executable, "-m", "unittest", "discover"])], ".runtime/verification")` kullanılabilir. Check ve run, verify modülündedir. Komutları kendin belirle, ajan çıktılarından çalıştırma. needs önceki kontrol adlarını, timeout saniyeyi belirtir. Varsayılan unittest özeti veya evidence ile açıkça seçilen düz metin başarı işareti son 8 KiB içinde aranır. Çıkış 0 tek başına yeterli değildir. Bilinmeyen biçimde günlüğü doğrula.

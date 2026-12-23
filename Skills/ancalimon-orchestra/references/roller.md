@@ -32,3 +32,7 @@ Hedef, ilgili yollar, sahip olunan ve yasak dosyalar, ortak sözleşme, bağıml
 - Luna — Verilen CSV'de id alanını say. Çıktı JSON {unique, missing}. Boş kimliği ayrı tut. İlk on satırı elle kontrol et. Şema değişmişse dur.
 - Sol — Yalnız Tests/test_observer.py. 1. Bellek içi SQLite kur. 2. Aynı UUID için JSONL 1200 ve Fleet 1500 ekle. 3. Genel ve görev filtresinde 1200 bekle. Üretim dosyasına dokunma. Komut ve sonucu dön.
 - Astra — İki kaynaklı sayaçta devam oturumu kabulünü değerlendir. Öncelik aynı işin iki kez sayılmaması. Ham kayıt taşıma. Karşı örnek, doğrulama yöntemi ve kalan belirsizliği ver.
+
+## Doğrulama sahipliği
+
+Worker kendi hedef testini, Conductor entegrasyon ve nihai kabulü üstlenir. Worker tesliminde komut, kapsam, test edilen sürüm veya fark, ortam ve sonucu eşleştir. Aynı kanıt geçerliyse sırf teslim alındı diye tekrar çalıştırma. Değişen kod, bağımlılık veya ortam, eksik kanıt, düzeltme, bağımsız doğrulama ve birleşik regresyon gerektiğinde yeniden çalıştır.

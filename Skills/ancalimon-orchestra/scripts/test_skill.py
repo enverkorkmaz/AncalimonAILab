@@ -9,7 +9,7 @@ class SkillContract(unittest.TestCase):
     def test_header_and_references(self):
         source = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue(source.startswith("---\nname: ancalimon-orchestra\n"))
-        self.assertIn("v1.2", source)
+        self.assertIn("v1.2.1", source)
         self.assertIn("turn_context", source)
         self.assertIn("doğrudan tamamla", source)
         for doc in [ROOT / "SKILL.md", *(ROOT / "references").glob("*.md")]:
@@ -32,6 +32,10 @@ class SkillContract(unittest.TestCase):
                            for name in ("roller", "operasyon", "kayit")]
         main = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         cases = {
+            "wait": (ops, "aynı tanıtıcıyla uzun bekle", "tekrar başlatma"),
+            "coverage": (ops, "Kapsamı küçültme", "Her çıkış kodunu koru", "NOT_RUN"),
+            "ownership": (roles, "Worker kendi hedef testini", "birleşik regresyon"),
+            "evidence": (log, "--tests passed yalnız", "bekleme alt kümesini toplama"),
             "css": (roles, "Basit CSS", "doğrudan çözülebilir"),
             "local bug": (roles, "tek dosya hatası doğrudan"),
             "early split": (main, "derin araştırma ve koddan önce", "sahipleri"),

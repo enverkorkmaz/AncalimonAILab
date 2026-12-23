@@ -38,3 +38,7 @@ $note | py -3.12 $view --section 3
 İlk görünüm kaynak, hash, başlık dizini ve uygunsa ilk bölümdür. İlk bölümün güncelliğini, aktif kısıtları ve son checkpoint'i AGENTS ve Git ile karşılaştır. Numarayı dizinden seç, ilgili karar ve kaynakları tam bölümden doğrula. Başlık dışı içerik, eksik veya çelişkili kararda --full ile yerelde incele. Hata halinde filtreyi boş karar sayma. Başka kurulumda AVENOX_BEYIN_CLI kullan.
 
 Kalıcı sonuçta gerçek kaynak, commit ve test kanıtıyla note-read → note-edit (mevcut hash ile) veya note-create. Geri oku. session-writes --harness codex ile doğrulanan köprü kimliğini receipt --harness codex --session ... --event-id ... --summary ... --ref ... için kullan, evidence durumunu denetle. Köprü eksikse bildir. Ham sayaç, log, kişisel bilgi ve geçici sorunları hafızaya kopyalama. Otomatik AI incelemesi açma.
+
+## Doğrulama ölçümü
+
+Planlanan, geçen, başarısız, atlanan, engellenen ve kanıtı eksik kontrolleri teslimde ayır. --tests passed yalnız tüm zorunlu kanıtlar tamamsa kullanılır. Eksikse nedeni bildir, bilinmeyen sonucu boş bırak. Süre, tekrar nedeni ve ortam engelini kısa tut. Gerektiğinde mevcut kayıttan yalnız bekleyen çağrıları (başka iş içermeyen wait veya süreç bekleme) ayır. Test aşaması ile bekleme alt kümesini toplama. Ham token, önbelleksiz girdi + çıktı ve süreyi ayrı yorumla. Her kontrolde telemetri çağırma.
