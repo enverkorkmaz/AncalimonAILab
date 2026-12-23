@@ -70,9 +70,32 @@ Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz
 
 Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
 
+### Testleri tek çağrıda çalıştırma
+
+v1.2.1, testler sürerken yeni bir karar gerekmiyorsa aynı araç çağrısında sonucu beklemeyi önerir. [Doğrulama yardımcısı](Skills/ancalimon-orchestra/scripts/verify.py) her kontrolün çıkış kodunu ve başarı kanıtını ayrı değerlendirir. Atlanan testleri ve eksik sonuçları başarılı saymaz.
+
 Bağımlılıklar kuruluysa `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` ile derlemeyi, skill ve uygulama testlerini ve Edge kontrolünü tek komutta çalıştırabilirsiniz. [Test ve bekleme rehberi](Skills/ancalimon-orchestra/references/operasyon.md#test-ve-bekleme) ek kabul kontrollerini ve eksik sonuçların nasıl ele alınacağını açıklar.
 
-### İlk A/B deneyinde ne ölçüldü?
+### Bekleme deneyi · v1.2 ve v1.2.1
+
+24 Aralık 2026’da iki bağımsız, salt okunur Sol Medium oturumunda aynı sekiz testi dörderli iki grup halinde çalıştırdık. Bir gruba 11 saniye sabit gecikme ekledik. Önce v1.2.1, ardından v1.2 çalıştı. Her oturuma ilgili sürümün ana beceri metnini ve operasyon rehberini verdik.
+
+**İki sürüm de 8/8 testi geçti.** v1.2 sonucu almak için ayrı bir bekleme çağrısı yaptı. v1.2.1 iki grubun sonucunu ilk araç çağrısında aldı.
+
+| Ölçüm | v1.2 | v1.2.1 |
+|---|---:|---:|
+| Model çağrısı | 3 | 2 |
+| Ayrı bekleme çağrısı | 1 | 0 |
+| Toplam token | 57.076 | 39.786 |
+| Önbellekten gelen girdi | 51.004 | 32.949 |
+| Önbellek dışı girdi | 5.823 | 6.621 |
+| Çıktı | 249 | 216 |
+| Önbellek dışı girdi + çıktı | 6.072 | 6.837 |
+| Süre | 23,8 sn | 24,9 sn |
+
+v1.2.1 bu koşuda **%30,3 daha az toplam token** kullandı. Önbellek dışı girdi ve çıktı toplamı ise **%12,6 arttı**. Önbellek koşulları eşitlenemediği için tek ölçümden kota tasarrufu sonucu çıkarılamaz. Deney yalnızca bekleme davranışını ölçtü. Tam Lab paketi ve `verify.py` bu karşılaştırmaya dahil edilmedi.
+
+### Uygulama geliştirme deneyi · v1.1 ve v1.2
 
 24 Aralık 2026’da Orchestra v1.1 ve v1.2 aynı hesaplama, API, arayüz ve test görevini ayrı oturumlarda tamamladı. İki sürüm de 45 bağımsız kontrolden geçti ve kör kod incelemesinde 10/10 aldı.
 
