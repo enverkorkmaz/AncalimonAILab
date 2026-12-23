@@ -30,7 +30,8 @@ import {
 import "./style.css";
 import "./fleet.css";
 import "./atlas.css";
-import { Team, Chart, Archive, agentsAt } from "./Fleet";
+import "./history.css";
+import { Team, Chart, Archive, FullDiff, agentsAt } from "./Fleet";
 
 type Run = {
   id: number;
@@ -51,11 +52,40 @@ type Run = {
   mode?: string;
   verified?: boolean;
   replaying?: boolean;
+  event_count?: number;
+  history_partial?: boolean;
+  recovery_reason?: string;
+  recovery_state?: string;
   events: [number, string, string, string?][];
   commands: { command: string; code: number }[];
   result: string;
   usage?: { output_tokens: number };
 };
+async function historicalRun(id: number, signal: AbortSignal): Promise<Run> {
+  const response = await fetch(`/history/${id}`, { signal });
+  if (!response.ok) throw Error("Görev alınamadı");
+  const record: Run = await response.json();
+  const through = record.event_count ?? record.events.length;
+  if (through <= record.events.length) return record;
+  const events: Run["events"] = [];
+  let after = 0;
+  while (after < through) {
+    const response = await fetch(
+      `/history/${id}/events?after=${after}&limit=500&through=${through}`,
+      { signal },
+    );
+    if (!response.ok) throw Error("Olaylar alınamadı");
+    const page = await response.json();
+    if (page.through !== through || page.next_after <= after ||
+        page.next_after > through || page.events.length !== page.next_after - after)
+      throw Error("Olay sayfası eksik");
+    events.push(...page.events);
+    after = page.next_after;
+    if (!page.more) break;
+  }
+  if (events.length !== through) throw Error("Olay geçmişi eksik");
+  return { ...record, events };
+}
 const sample =
   "Panelin canlı olay akışını incele. Verilerin CLI’dan ekrana nasıl ulaştığını üç kısa maddede anlat.";
 const states = {
@@ -212,42 +242,31 @@ function App() {
     [filter, choose] = useState(""),
     [paused, pause] = useState(false);
   const [missing, fail] = useState(false);
+  const current = chosen ? data.runs.find((r) => r.id === chosen) : data.runs[0];
+  const target = chosen || current?.id;
+  const live = current?.status === "running" || current?.status === "queued";
+  const recentComplete = current && !live && current.events.length < 500 &&
+    (current.event_count ?? current.events.length) <= current.events.length;
   useEffect(() => {
     fail(false);
-    if (
-      !chosen ||
-      !online ||
-      data.runs.some((r) => r.id === chosen) ||
-      past?.id === chosen
-    )
-      return;
+    if (!fleet || view === "history" || !target || !online || live) return;
     const controller = new AbortController();
-    fetch("/history/" + chosen, { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw Error();
-        return r.json();
-      })
+    historicalRun(target, controller.signal)
       .then(cache)
       .catch(() => {
         if (!controller.signal.aborted) fail(true);
       });
     return () => controller.abort();
-  }, [chosen, online, past?.id, data.runs[0]?.id]);
-  const source =
-    data.runs.find((r) => r.id === chosen) ||
-    (past?.id === chosen ? past : chosen ? undefined : data.runs[0]);
+  }, [fleet, view === "history", target, online, live, current?.end]);
+  const source = live ? current : past?.id === target ? past : recentComplete ? current : undefined;
   function show(a) {
     if (a) {
       go("fleet/" + run.id + "/detail/" + a.lane + "/logs");
     }
   }
   const queue = useRef<any[]>([]);
-  async function pick(r, rest = []) {
+  function pick(r, rest = []) {
     queue.current = rest;
-    const record =
-      data.runs.find((v) => v.id === r.id) ||
-      (await fetch("/history/" + r.id).then((v) => v.json()));
-    cache(record);
     select(r.id);
     choose("");
     pause(false);
@@ -255,7 +274,7 @@ function App() {
     play(r.end ? { id: r.id, step: 1 } : null);
   }
   const [replay, play] = useState<{ id: number; step: number } | null>(null);
-  const playing = !!replay && replay.id === source?.id;
+  const playing = !view && !!replay && replay.id === source?.id && !!source.events.length && !live;
   useEffect(() => {
     if (!playing || paused) return;
     const timer = setTimeout(() => {
@@ -267,12 +286,12 @@ function App() {
       } else play(null);
     }, 850);
     return () => clearTimeout(timer);
-  }, [playing, replay, paused]);
+  }, [playing, replay, paused, source]);
   useEffect(() => {
     choose("");
     pause(false);
-    if (!playing) queue.current = [];
-  }, [source?.id]);
+    if (replay?.id !== chosen && replay?.id !== target) queue.current = [];
+  }, [target]);
   const visible = playing ? source.events.slice(0, replay.step) : [];
   const count = visible.filter((e) =>
     e[2].startsWith("Komut sona erdi"),
@@ -365,20 +384,25 @@ function App() {
       send(false);
     }
   }
+  const manualRequest = useRef<{ payload: string; id: string }>();
   async function start() {
     send(true);
     alert("");
     try {
-      const res = await fetch("/runs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Fleet": data.key },
-        body: JSON.stringify({
+      const payload = {
           task,
           parallel,
           write: write && parallel,
           auto_memory: write && parallel && remember,
           ...(model ? { model, effort } : {}),
-        }),
+      };
+      const serialized = JSON.stringify(payload);
+      if (manualRequest.current?.payload !== serialized)
+        manualRequest.current = { payload: serialized, id: crypto.randomUUID() };
+      const res = await fetch("/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Fleet": data.key },
+        body: JSON.stringify({ ...payload, request_id: manualRequest.current.id }),
       });
       if (!res.ok)
         throw Error(
@@ -387,6 +411,7 @@ function App() {
             : "İstek reddedildi. Bağlantıyı kontrol et.",
         );
       select((await res.json()).id);
+      manualRequest.current = undefined;
       open("");
     } catch (e) {
       alert(String(e));
@@ -507,6 +532,7 @@ function App() {
                 setModel(data.models?.[data.model] ? data.model : "");
                 setEffort("medium");
                 edit(sample);
+                manualRequest.current = undefined;
                 alert("");
                 open("task");
               }}
@@ -515,7 +541,7 @@ function App() {
             </button>
           </nav>
         )}
-        {fleet && chosen > 0 && !source ? (
+        {fleet && target && view !== "history" && !source ? (
           <p className="body">
             {missing ? "Görev bulunamadı" : "Görev yükleniyor…"}
           </p>
@@ -538,6 +564,7 @@ function App() {
               </div>
               <div className="badge">{completedCommands} komut tamamlandı</div>
             </div>
+            {run && <HistoryNotice run={run} />}
             {run?.lanes ? (
               <Team
                 run={run}
@@ -638,7 +665,7 @@ function App() {
                 </div>
               </div>
             )}
-            {source && source.status !== "running" && (
+            {source && !live && source.events.length > 0 && (
               <div className="scrub">
                 <button
                   onClick={() => {
@@ -811,11 +838,12 @@ function App() {
                   loadError={loadError}
                 />
               ) : view === "history" ? (
-                <Archive pick={pick} revision={data.runs[0]?.events.length} />
+                <Archive pick={pick} revision={`${data.runs[0]?.id}:${data.runs[0]?.status}`} />
               ) : view === "detail" ? (
                 selected ? (
                   <>
                     <h2>{selected.role}</h2>
+                    <HistoryNotice run={run} />
                     {selected.task}
                     <p>
                       {[
@@ -891,6 +919,9 @@ function App() {
                         </button>
                       ))}
                     </nav>
+                    {section === "diff" && !live && selected.file && /^\d+$/.test(String(selected.lane)) && (
+                      <FullDiff key={`${run.id}:${selected.lane}`} runId={run.id} lane={selected.lane} />
+                    )}
                     {section !== "commands" && (
                       <div className="lane-events">
                         {run.events

@@ -8,8 +8,11 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-with patch("sqlite3.connect", return_value=sqlite3.connect(":memory:")):
-    import server as s
+from Lab.Backend import api
+from Lab.Backend.Fleet import runtime
+
+app = api.create_app()
+s = app.state.lab
 
 
 ASTRA = "gpt-6.3-astra"
@@ -45,16 +48,16 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
                             plan(model=model, effort=effort), False, automatic=True
                         )
         for filename in ("plan.json", "write-plan.json"):
-            lane = json.loads((s.ROOT / "Lab/Backend/Schemas" / filename).read_text())["properties"]["lanes"][
+            lane = json.loads((runtime.ROOT / "Lab/Backend/Schemas" / filename).read_text())["properties"]["lanes"][
                 "items"
             ]
             self.assertIn("model", lane["required"])
-            self.assertEqual(set(lane["properties"]["model"]["enum"]), set(s.MODELS))
-            self.assertEqual(lane["properties"]["effort"]["enum"], list(s.AUTO_EFFORTS))
+            self.assertEqual(set(lane["properties"]["model"]["enum"]), set(runtime.MODELS))
+            self.assertEqual(lane["properties"]["effort"]["enum"], list(runtime.AUTO_EFFORTS))
 
     async def test_reject_before_start(self):
         with self.assertRaises(ValidationError):
-            s.Task(task="test", conductor="not-a-session")
+            api.Task(task="test", conductor="not-a-session")
         for fields in (
             {"model": "bad"},
             {"effort": "persistent"},
@@ -65,8 +68,8 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             {"plan": plan(), "write": True},
             {"plan": plan(file="../server.py"), "write": True},
         ):
-            with self.assertRaises(s.HTTPException) as error:
-                await s.start(s.Task(task="test", **{"parallel": True, **fields}))
+            with self.assertRaises(api.HTTPException) as error:
+                await s.start(api.Task(task="test", **{"parallel": True, **fields}))
             self.assertEqual(error.exception.status_code, 422)
         self.assertFalse(s.runs)
         self.assertIsNone(s.worker)
@@ -77,7 +80,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             s, "execute", side_effect=lambda a, _: s.finish(a, True, "ok")
         ) as execute:
             await s.start(
-                s.Task(
+                api.Task(
                     task="test",
                     parallel=True,
                     conductor=conductor,
@@ -92,7 +95,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(root["lanes"][0]["supplied"])
         self.assertEqual(execute.await_args.args[0]["lane"], "1")
         self.assertEqual(execute.await_args.args[0]["effort"], "persistent")
-        self.assertFalse(s.Task(task="test", parallel=True, write=True).auto_memory)
+        self.assertFalse(api.Task(task="test", parallel=True, write=True).auto_memory)
 
     async def test_sandbox_failure_even_when_cli_exits_zero(self):
         proc = Mock()
@@ -107,10 +110,10 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             b'{"type":"turn.completed"}', b""
         ])
         with (
-            patch.object(s.shutil, "which", return_value="codex"),
-            patch.object(s.asyncio, "create_subprocess_exec", return_value=proc),
+            patch.object(runtime.shutil, "which", return_value="codex"),
+            patch.object(runtime.asyncio, "create_subprocess_exec", return_value=proc),
         ):
-            await s.start(s.Task(task="Inspect README"))
+            await s.start(api.Task(task="Inspect README"))
             await s.worker
         self.assertEqual(s.runs[0]["status"], "error")
         self.assertEqual(s.runs[0]["failure_kind"], "windows_sandbox")
@@ -131,7 +134,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
         root = dict(id=1, task="test", status="running", events=[], commands=[])
         s.runs.append(root)
         s.emit(root, "system", "start")
-        with self.assertRaises(s.HTTPException):
+        with self.assertRaises(api.HTTPException):
             await s.stop_agent(1, "fleet")
         proc = Mock(returncode=None)
         s.active_processes[(1, "fleet")] = proc
@@ -139,7 +142,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             await s.stop_agent(1, "fleet")
             stop.assert_awaited_once_with(proc)
             self.assertTrue(root["cancelled"])
-            with self.assertRaises(s.HTTPException):
+            with self.assertRaises(api.HTTPException):
                 await s.stop_agent(1, "fleet")
 
     async def test_resume_preserves_identity_and_permissions(self):
@@ -159,9 +162,9 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
                 b'{"type":"turn.completed"}', b""])
             return proc
         with (
-            patch.object(s.shutil, "which", return_value="codex"),
-            patch.object(s.asyncio, "create_subprocess_exec", side_effect=process) as cli,
-            patch.object(s.telemetry, "runtime", return_value=(SOL, "low")),
+            patch.object(runtime.shutil, "which", return_value="codex"),
+            patch.object(runtime.asyncio, "create_subprocess_exec", side_effect=process) as cli,
+            patch.object(runtime.telemetry, "runtime", return_value=(SOL, "low")),
         ):
             result = await s.resume_agent(1, "fleet")
             await s.worker
@@ -171,7 +174,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(cli.call_args.args[-3:], ("resume", thread, "-"))
             self.assertIn("read-only", cli.call_args.args)
             self.assertIn("model_reasoning_effort=low", cli.call_args.args)
-            with self.assertRaises(s.HTTPException):
+            with self.assertRaises(api.HTTPException):
                 await s.resume_agent(1, "fleet")
 
     async def test_resume_reject_write_and_missing_session(self):
@@ -179,12 +182,12 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
                    persistent=True, process_exited=True, thread=str(uuid4()))
         s.runs.append(old)
         s.emit(old, "error", "test")
-        with self.assertRaises(s.HTTPException):
+        with self.assertRaises(api.HTTPException):
             await s.resume_agent(1, "fleet")
         old["write"] = False
         old["persistent"] = False
         s.emit(old, "error", "test")
-        with self.assertRaises(s.HTTPException):
+        with self.assertRaises(api.HTTPException):
             await s.resume_agent(1, "fleet")
 
     async def test_runtime_mismatch(self):
@@ -202,14 +205,14 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             return proc
 
         with (
-            patch.object(s.shutil, "which", return_value="codex"),
+            patch.object(runtime.shutil, "which", return_value="codex"),
             patch.object(
-                s.asyncio, "create_subprocess_exec", side_effect=process
+                runtime.asyncio, "create_subprocess_exec", side_effect=process
             ) as cli,
-            patch.object(s.telemetry, "runtime", return_value=(LUNA, "low")),
+            patch.object(runtime.telemetry, "runtime", return_value=(LUNA, "low")),
         ):
             await s.start(
-                s.Task(task="test", conductor=uuid4(), model=SOL, effort="medium")
+                api.Task(task="test", conductor=uuid4(), model=SOL, effort="medium")
             )
             await s.worker
             self.assertEqual(s.runs[0]["status"], "error")
@@ -235,14 +238,14 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             return proc
 
         with (
-            patch.object(s.shutil, "which", return_value="codex"),
+            patch.object(runtime.shutil, "which", return_value="codex"),
             patch.object(
-                s.asyncio, "create_subprocess_exec", side_effect=process
+                runtime.asyncio, "create_subprocess_exec", side_effect=process
             ) as cli,
         ):
             for parallel in (False, True):
                 await s.start(
-                    s.Task(task="test", parallel=parallel, model=ASTRA, effort="xhigh")
+                    api.Task(task="test", parallel=parallel, model=ASTRA, effort="xhigh")
                 )
                 await s.worker
                 self.assertEqual(s.runs[0]["status"], "done")

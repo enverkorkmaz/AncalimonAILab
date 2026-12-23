@@ -358,7 +358,8 @@ def agent(row):
     return a
 
 
-def summary(db, now=None, focus=None):
+def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
+            agent_filter=None, since=None, until=None):
     now = time.time() if now is None else now
     result, groups, newest = [], {}, {}
     tables = {
@@ -366,8 +367,6 @@ def summary(db, now=None, focus=None):
     }
     if "orchestra_sessions" in tables:
         for i, group, raw in db.execute("SELECT * FROM orchestra_sessions"):
-            if focus and group != focus:
-                continue
             s = json.loads(raw)
             q = s.get("quota", {})
             if q.get("at", 0) > newest.get("at", 0):
@@ -384,6 +383,9 @@ def summary(db, now=None, focus=None):
             )
             a.update(s.get("usage", {}))
             a["verified"] = True if m and effort else None
+            a.update(source="registered_cli", usage_source="codex_jsonl",
+                     model_evidence="mixed" if len({p[0] for p in pairs if p[0]}) > 1
+                     else "observed" if m else "unknown")
             for field in ("tests", "decision", "outcome"):
                 a[field] = s.get(field)
             a.update(
@@ -399,7 +401,10 @@ def summary(db, now=None, focus=None):
             ):
                 a["status"] = "unknown"
             r = groups.setdefault(
-                group, {"id": group, "project": s["project"], "agents": []}
+                group, {"id": group, "project": s["project"], "agents": [],
+                        "start": None, "end": None, "status": "unknown",
+                        "source": "registered_cli", "mode": None,
+                        "orchestra_evidence": None}
             )
             r["agents"].append(a)
             if i == group:
@@ -411,16 +416,13 @@ def summary(db, now=None, focus=None):
                     decision=s.get("decision"),
                 )
     result.extend(groups.values())
-    tracked = {a["thread"] for r in result for a in r["agents"]}
     if "runs" in tables:
         query = (
             "SELECT json_remove(data,'$.events','$.result','$.task','$.commands') "
-            "FROM runs ORDER BY id DESC LIMIT 100"
+            "FROM runs ORDER BY id DESC"
         )
         for (raw,) in db.execute(query):
             r = json.loads(raw)
-            if focus and r.get("conductor") != focus and str(r["id"]) != focus:
-                continue
             lead = next((uid(a.get("thread")) for a in r.get("lanes", [])
                          if a.get("lane") == "lead" and not a.get("supplied")), None)
             agents = [
@@ -428,16 +430,23 @@ def summary(db, now=None, focus=None):
                     agent(a),
                     lane=a.get("lane", "single"),
                     thread=uid(a.get("thread")),
+                    source="fleet", usage_source="fleet",
+                    measured=a.get("measured"),
+                    model_evidence="observed" if a.get("verified") is True or
+                    a.get("observed_model") else "requested",
                     parent=(lead if lead and a.get("lane") != "lead" else r.get("conductor")),
                 )
                 for a in r.get("lanes", [r])
-                if not a.get("supplied") and uid(a.get("thread")) not in tracked
+                if not a.get("supplied")
             ]
-            tracked.update(a["thread"] for a in agents if a["thread"])
             result.append(
                 {
                     "id": str(r["id"]),
                     "mode": r.get("mode"),
+                    "source": "fleet",
+                    "orchestra_evidence": r.get("orchestra_evidence")
+                    if r.get("orchestra_evidence") in ("verified", "requested")
+                    else "requested" if r.get("mode") == "orchestra" else None,
                     "project": "OkxWaveLab" if r.get("workspace")=="okx" else "Ancalimon AI Lab",
                     "status": r["status"],
                     "start": r.get("start"),
@@ -448,8 +457,76 @@ def summary(db, now=None, focus=None):
                     "decision": "accepted" if r.get("merged") else r.get("decision"),
                 }
             )
-    result.sort(key=lambda r: r["start"] or 0, reverse=True)
-    return {"quota": quota(newest, now), "runs": result}
+    # Resolve ownership globally. JSONL totals are absolute; Fleet turn
+    # counters are fallback observations when no absolute total exists.
+    copies = {}
+    for r in result:
+        for a in r["agents"]:
+            if uid(a["thread"]):
+                copies.setdefault(uid(a["thread"]), []).append((r, a))
+    for entries in copies.values():
+        def rank(entry):
+            r, a = entry
+            return (a["total"] is not None,
+                    a["usage_source"] == "codex_jsonl" and a["total"] is not None,
+                    (a.get("measured") or 0) * 1000 or a["end"] or
+                    r["end"] or a["start"] or r["start"] or 0,
+                    str(r["id"]))
+
+        _, winner = max(entries, key=rank)
+        winner["sources"] = sorted({a["source"] for _, a in entries})
+        observed = [a for _, a in entries if a["model_evidence"] == "observed"]
+        mixed = any(a["model_evidence"] == "mixed" for _, a in entries)
+        for field in ("model", "effort"):
+            evidence = {a[field] for a in observed if a[field]}
+            if len(evidence) > 1:
+                winner[field] = None
+                winner["model_evidence"] = "conflicting"
+                winner["verified"] = False
+        if mixed:
+            winner["model"] = None
+            winner["model_evidence"] = "mixed"
+            winner["verified"] = None
+        parents = {uid(a["parent"]) for _, a in entries if uid(a["parent"])}
+        if len(parents) > 1:
+            winner["parent"] = None
+            winner["parent_conflict"] = True
+        for r, a in entries:
+            if a is not winner:
+                r["agents"] = [other for other in r["agents"] if other is not a]
+
+    result.sort(key=lambda r: (r["start"] or 0, str(r["id"])), reverse=True)
+    selected = []
+    for r in result:
+        if focus and str(focus) not in (r["id"], r.get("conductor")):
+            continue
+        if project and project.casefold() != r["project"].casefold():
+            continue
+        if since is not None and (r["start"] is None or r["start"] < since):
+            continue
+        if until is not None and (r["start"] is None or r["start"] > until):
+            continue
+        if agent_filter:
+            r["agents"] = [a for a in r["agents"] if any(
+                agent_filter.casefold() in str(a.get(k) or "").casefold()
+                for k in ("lane", "thread", "model", "effort", "status", "source"))]
+            if not r["agents"]:
+                continue
+        selected.append(r)
+    data = {"quota": quota(newest, now), "runs": selected}
+    if page is None:
+        return data
+    if type(page) is not int or page < 1 or type(size) is not int or size < 1:
+        raise ValueError("Invalid page or size")
+    totals = compact(data)
+    totals["runs"] = len(selected)
+    all_agents = [a for r in selected for a in r["agents"]]
+    totals["sessions"] = len(all_agents)
+    totals["tokens"] = {k: sum(a[k] for a in all_agents) if all_agents and
+                        all(a[k] is not None for a in all_agents) else None for k in FIELDS}
+    data.update(page=page, size=size, total=len(selected), totals=totals,
+                runs=selected[(page - 1) * size:page * size])
+    return data
 
 
 def compact(data):

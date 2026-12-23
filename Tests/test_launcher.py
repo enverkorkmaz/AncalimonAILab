@@ -10,11 +10,14 @@ from pydantic import ValidationError
 from Lab.Backend.Fleet import integration
 from Lab.Backend import launcher
 
-with patch("sqlite3.connect", return_value=sqlite3.connect(":memory:")):
-    import server as s
+from Lab.Backend import api
+from Lab.Backend.Fleet import runtime
+
+app = api.create_app()
+s = app.state.lab
 
 
-SOL = s.MODEL
+SOL = runtime.MODEL
 LUNA = "gpt-6-luna"
 MODELS = {SOL: ["medium", "ultra"], LUNA: ["low"]}
 
@@ -43,22 +46,22 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(db.close)
         db.execute("CREATE TABLE runs (id INTEGER PRIMARY KEY, data TEXT)")
         self.enterContext(patch.multiple(s, runs=[], worker=None, db=db, active_processes={}))
-        self.enterContext(patch.object(s.shutil, "which", return_value="codex"))
+        self.enterContext(patch.object(runtime.shutil, "which", return_value="codex"))
         self.enterContext(patch.object(launcher, "catalog", return_value=MODELS))
-        self.cli = self.enterContext(patch.object(s.asyncio, "create_subprocess_exec"))
-        self.runtime = self.enterContext(patch.object(s.telemetry, "runtime", return_value=(SOL, "medium")))
+        self.cli = self.enterContext(patch.object(runtime.asyncio, "create_subprocess_exec"))
+        self.runtime = self.enterContext(patch.object(runtime.telemetry, "runtime", return_value=(SOL, "medium")))
 
     async def launch(self, mode="direct", task="Inspect API", **kwargs):
-        await s.start(s.Task(mode=mode, task=task, **kwargs))
+        await s.start(api.Task(mode=mode, task=task, **kwargs))
         await s.worker
         return s.runs[0]
 
     def test_options(self):
         options = s.launcher_options()
         self.assertEqual(options["models"], MODELS)
-        self.assertEqual(options["files"], sorted(s.ALLOWED))
+        self.assertEqual(options["files"], sorted(runtime.ALLOWED))
         self.assertEqual(set(options["workspaces"]), {"lab", "okx"})
-        self.assertTrue(any(route.path == "/launcher" and "GET" in route.methods for route in s.app.routes))
+        self.assertTrue(any(route.path == "/launcher" and "GET" in route.methods for route in app.routes))
 
     async def test_invalid_fields_never_start(self):
         for fields in (
@@ -68,7 +71,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
             dict(write=True, file="main.tsx", workspace="okx"), dict(effort="high"),
             dict(mode="fleet", write=True, file="server.py"),
         ):
-            with self.subTest(fields=list(fields)), self.assertRaises((ValidationError, s.HTTPException)):
+            with self.subTest(fields=list(fields)), self.assertRaises((ValidationError, api.HTTPException)):
                 await self.launch(**fields)
         self.assertFalse(s.runs)
         self.cli.assert_not_called()
@@ -90,12 +93,12 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("$ancalimon-orchestra", prompt)
         self.assertIn("read-only", self.cli.call_args.args)
         self.assertNotIn(task, self.cli.call_args.args)
-        self.assertEqual(self.cli.call_args.kwargs["cwd"], s.ROOT / "Projects/OkxWaveLab")
+        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
         self.cli.return_value = reply("again", root["thread"])
         await s.resume_agent(root["id"], "fleet")
         await s.worker
         self.assertEqual(s.runs[0]["status"], "done")
-        self.assertEqual(self.cli.call_args.kwargs["cwd"], s.ROOT / "Projects/OkxWaveLab")
+        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
 
     async def test_orchestra_direct_answer(self):
         proc = reply("local answer")
@@ -132,7 +135,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
                 review.stdin.write.assert_not_called()
             self.assertIn(LUNA, self.cli.call_args_list[1].args)
             self.assertIn("read-only", self.cli.call_args.args)
-            self.assertEqual(self.cli.call_args.kwargs["cwd"], s.ROOT / "Projects/OkxWaveLab")
+            self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
             prompt = child.stdin.write.call_args.args[0].decode()
             self.assertIn("cite source", prompt)
             self.assertNotIn("$ancalimon-orchestra", prompt)
@@ -152,7 +155,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
             self.cli.return_value = proc
             with patch.object(s, "Integration", autospec=True) as integration_class:
                 job = integration_class.return_value
-                job.folder = s.ROOT / ".runtime" / "fixture"
+                job.folder = runtime.ROOT / ".runtime" / "fixture"
                 job.collect.return_value = "commit"
                 with patch.object(integration.Path, "exists", return_value=True):
                     root = await self.launch(mode, write=True, file="Fleet.tsx", **options)
@@ -176,7 +179,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         self.runtime.return_value = None
         with patch.object(s, "Integration", autospec=True) as integration_class:
             job = integration_class.return_value
-            job.folder = s.ROOT / ".runtime" / "fixture"
+            job.folder = runtime.ROOT / ".runtime" / "fixture"
             root = await self.launch(write=True, file="server.py", merge="auto")
             self.assertEqual(root["status"], "error")
             job.collect.assert_not_awaited()
@@ -190,11 +193,11 @@ class LauncherIntegrationTests(unittest.IsolatedAsyncioTestCase):
             dict(slug=SOL, supported_reasoning_levels=[{"effort": "medium"}, {"effort": "persistent"}]),
             dict(slug="unknown", supported_reasoning_levels=["low"]),
             dict(slug=LUNA, supported_reasoning_levels=["low", "ultra"]), None]})
-        self.assertEqual(launcher.catalog(cache, s.MODELS), {SOL: ["medium"], LUNA: ["low"]})
+        self.assertEqual(launcher.catalog(cache, runtime.MODELS), {SOL: ["medium"], LUNA: ["low"]})
         cache.read_text.return_value = "{"
-        self.assertEqual(launcher.catalog(cache, s.MODELS), {})
+        self.assertEqual(launcher.catalog(cache, runtime.MODELS), {})
         cache.read_text.side_effect = FileNotFoundError()
-        self.assertEqual(launcher.catalog(cache, s.MODELS), {})
+        self.assertEqual(launcher.catalog(cache, runtime.MODELS), {})
 
     async def test_manual_retains_tested_candidate(self):
         job = integration.Integration(dict(id=1, merge="manual"), Mock())
@@ -215,7 +218,7 @@ class LauncherIntegrationTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(integration, "git", side_effect=outputs) as git:
             await job.merge(["commit"])
         job.test.assert_awaited_once_with(job.target, "Birleşik sürüm")
-        self.assertEqual(git.await_args_list[3].args, (s.ROOT, "merge", "--ff-only", "verified"))
+        self.assertEqual(git.await_args_list[3].args, (runtime.ROOT, "merge", "--ff-only", "verified"))
         self.assertEqual(job.run["merged"], "verified")
 
     async def test_logical_file_in_both_layouts(self):
@@ -228,4 +231,4 @@ class LauncherIntegrationTests(unittest.IsolatedAsyncioTestCase):
                   patch.object(Path, "is_file", return_value=True)):
                 await job.collect(dict(lane="1", role="UI"), "main.tsx")
             self.assertEqual(git.await_args_list[4].args[1:], ("add", "--", path))
-            self.assertEqual(integration.source_path(s.ROOT, "server.py"), "server.py")
+            self.assertEqual(integration.source_path(runtime.ROOT, "server.py"), "server.py")

@@ -4,8 +4,11 @@ import unittest
 from unittest.mock import patch
 
 # Never recover, enqueue or modify actual user runs on import.
-with patch("sqlite3.connect", return_value=sqlite3.connect(":memory:")):
-    import server as s
+from Lab.Backend import api
+from Lab.Backend.Fleet import runtime
+
+app = api.create_app()
+s = app.state.lab
 
 
 def plan(count):
@@ -17,6 +20,9 @@ def plan(count):
 class FleetTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.root = dict(id=1, start=1, events=[], lanes=[], status="running", task="review")
+        s.db = sqlite3.connect(":memory:")
+        api.store.initialize(s.db)
+        self.addCleanup(s.db.close)
         s.runs[:] = [self.root]
 
     def test_count_and_scope(self):
@@ -32,7 +38,7 @@ class FleetTests(unittest.IsolatedAsyncioTestCase):
             s.validate(p, False)
         with patch.object(s, "MAX_WRITERS", 5):
             p = plan(5)
-            for a, f in zip(p["lanes"], sorted(s.ALLOWED)):
+            for a, f in zip(p["lanes"], sorted(runtime.ALLOWED)):
                 a["file"] = f
             s.validate(p, True)
             p["lanes"].append(p["lanes"][0])
@@ -40,9 +46,9 @@ class FleetTests(unittest.IsolatedAsyncioTestCase):
                 s.validate(p, True)
 
     def test_budget(self):
-        with patch.dict(s.os.environ, FLEET_CONCURRENCY="1"):
+        with patch.dict(runtime.os.environ, FLEET_CONCURRENCY="1"):
             self.assertEqual(s.capacity(), 1)
-        with patch.dict(s.os.environ, FLEET_CONCURRENCY="bad"):
+        with patch.dict(runtime.os.environ, FLEET_CONCURRENCY="bad"):
             self.assertTrue(1 <= s.capacity() <= 6)
 
     async def test_parallel_and_history(self):
