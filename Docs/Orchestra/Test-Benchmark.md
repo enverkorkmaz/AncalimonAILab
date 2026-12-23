@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](../Gozlem-v1.1.md) geçerlidir.
+
 # Doğrulama ve karşılaştırma · 22 Aralık 2026
 
 ## Ölçülen sonuçlar

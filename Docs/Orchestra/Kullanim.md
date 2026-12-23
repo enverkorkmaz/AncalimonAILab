@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](../Gozlem-v1.1.md) geçerlidir.
+
 # Ancalimon Orchestra v1.0 kullanımı
 
 > v0.2 merkezi başlatıcı için [güncel akış](../../KULLANIM.md). Aşağıdaki panel planlayıcısı Manuel Fleet modunda korunur.

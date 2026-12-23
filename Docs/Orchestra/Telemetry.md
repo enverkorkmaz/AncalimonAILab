@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](../Gozlem-v1.1.md) geçerlidir.
+
 # Telemetry veri sözleşmesi v1
 
 Mevcut .runtime/fleet.db içinde runs ve publications korunur. İlk kayıt orchestra_sessions(id TEXT PRIMARY KEY, root TEXT, data TEXT) ekler. Tek kimlik tek köke bağlanır. Veri kullanıcı profilinde Codex tarafından tutulan JSONL’den okunur. telemetry.py yalnız Python standart kitaplığını kullanır.

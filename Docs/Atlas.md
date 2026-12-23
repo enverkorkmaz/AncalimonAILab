@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](Gozlem-v1.1.md) geçerlidir.
+
 # Atlas · Arayüz checkpointleri
 
 Başlangıç dce5ea4. Ana oturum arayüz ve testlerden sorumlu. Luna yalnız belirtilen dosyaları kaydeder. Sol yedektir. Devam ederken git log ve git status ile son başarılı noktayı kontrol et.

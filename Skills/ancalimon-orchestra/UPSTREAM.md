@@ -22,3 +22,5 @@ Yerel codex-fleet/SKILL.md ile upstream arasında başlangıçta YAML açıklama
 - Eklenen yerel bileşenler SQLite imleci, Conductor bağlantısı, kullanım özeti, kanıt işaretleri, hazır plan istemcisi ve panel sekmesi. limit.py yaklaşımındaki olay tarihi, çekirdek pencere ve 45 dakika denetimi korundu. Hesap kimliği okunmadığı için etkin hesabı garanti edemeyiz.
 
 Güncellemede ayrı araştırma klonunda git fetch --tags yap. HEAD yerine yeni uzak SHA’yı kaydet. git log --oneline ESKI..YENI ve git diff --find-renames ESKI YENI -- README.md LICENSE skills tests ile değişimleri incele. Beyin için template, extras ve docs, Serai için apps/cli/src/fleet* kullan. Tarihçe için git log --follow -- ilgili/dosya çalıştır. CLI yardımını, model kataloğunu, lisansı ve yerel farkları yeniden karşılaştır. Özel kasaya upstream kopyalama. Kararı ve tarihini bu dosyaya ekleyip birim, tarayıcı ve en küçük uygun gerçek çağrıyı tekrarla.
+
+23 Aralık 2026 · [v1.1 karşılaştırması ve kaynak ayrımı](../../Docs/Orchestra/Karsilastirma-v1.1.md). Bağımsız exec korunur. Panel istemcisi emekliye ayrıldı.

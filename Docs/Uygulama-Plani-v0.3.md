@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](Gozlem-v1.1.md) geçerlidir.
+
 # Ancalimon AI Lab v0.3 · LAB-301–305 uygulama planı
 
 22 Aralık 2026 · İnceleme tabanı `e072b0d` · [Onaylı kapsam](ROADMAP.md) · [v0.2 teslimi](Teslim-v0.2.md)

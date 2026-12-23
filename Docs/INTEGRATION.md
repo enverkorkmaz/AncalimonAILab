@@ -1,3 +1,5 @@
+> Tarihsel belge. Panel yürütme akışı kaldırıldı. Güncel [gözlem sözleşmesi ve kabul kaydı](Gozlem-v1.1.md) geçerlidir.
+
 # Lab ve Agent Panel birleştirmesi · 22.12.2026
 
 Başlangıç: Lab `dd71c51`, Agent Panel `399c5f5`. Her iki yerel main ilgili GitHub main ile eşitti. Lab'deki Panel kopyasının bütün takip edilen kaynak nesneleri Panel main ile aynıydı; yalnız Panel AGENTS.md kopyada yoktu. Panel main, Lab'in Git geçmişine ikinci merge parent olarak katıldı.
