@@ -5,7 +5,7 @@ import secrets
 import os
 import sqlite3
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response, Query
@@ -101,12 +101,29 @@ class Lab:
                 "body": path.read_text(encoding="utf-8")}
 
     def refresh_live_telemetry(self):
-        with sqlite3.connect(self.STATE / "fleet.db", timeout=5) as connection:
+        with closing(sqlite3.connect(self.STATE / "fleet.db", timeout=5)) as connection:
             return telemetry.refresh_registered(connection, telemetry.home())
+
+    async def economy(self, root: str | None = None, turn: int | None = Query(None, ge=1),
+                      model: str | None = None, agent: str | None = None):
+        from Lab.Backend.Telemetry.economy import report
+        await self.refresh()
+        def project():
+            with closing(sqlite3.connect(self.STATE / "fleet.db")) as db:
+                db.execute("BEGIN")
+                return report(db, root, turn, model, agent)
+        try:
+            return await asyncio.to_thread(project)
+        except ValueError:
+            raise HTTPException(404)
 
     async def telemetry_summary(self, focus: str | None = None, project: str | None = None,
                                 agent: str | None = None, page: int | None = Query(None, ge=1),
                                 size: int = Query(100, ge=1, le=500)):
+        await self.refresh()
+        return {"brain_available": brain_view.CLI.is_file(), **telemetry.summary(self.db, focus=focus, project=project, agent_filter=agent, page=page, size=size), "refresh_unavailable": len(self.telemetry_unavailable)}
+
+    async def refresh(self):
         # Refresh registered sessions while the live view is open. Use a separate
         # connection so filesystem scanning never blocks the SSE event loop.
         if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='orchestra_sessions'").fetchone():
@@ -117,7 +134,7 @@ class Lab:
                     except (OSError, sqlite3.Error):
                         self.telemetry_unavailable = ["unavailable"]
                     self.telemetry_refreshed = time.monotonic()
-        return {"brain_available": brain_view.CLI.is_file(), **telemetry.summary(self.db, focus=focus, project=project, agent_filter=agent, page=page, size=size), "refresh_unavailable": len(self.telemetry_unavailable)}
+
 
 
 def create_app(state=ROOT / ".runtime", host="127.0.0.1:8742"):
@@ -130,6 +147,7 @@ def create_app(state=ROOT / ".runtime", host="127.0.0.1:8742"):
     app.get('/brain/source/{note_id}')(lab.brain_source)
     app.get('/memory')(lab.memory_list)
     app.get('/history/{run_id}')(lab.historical_run)
+    app.get('/telemetry/economy')(lab.economy)
     app.get('/telemetry')(lab.telemetry_summary)
     app.get("/observer")(lab.bootstrap)
     app.get("/skills")(lab.skills)

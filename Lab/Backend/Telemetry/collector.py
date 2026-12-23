@@ -235,6 +235,8 @@ def sync(db, directory, root, project, children=(), discover=False):
     db.execute(
         "CREATE TABLE IF NOT EXISTS orchestra_sessions(id TEXT PRIMARY KEY, root TEXT, data TEXT)"
     )
+    from . import economy
+    db.execute("CREATE TABLE IF NOT EXISTS context_economy(id TEXT PRIMARY KEY, metrics TEXT NOT NULL)")
     previous = {
         i: json.loads(raw)
         for i, raw in db.execute(
@@ -291,10 +293,10 @@ def sync(db, directory, root, project, children=(), discover=False):
         old = previous.get(i, {})
         stat = path.stat()
         fingerprint = [stat.st_ino, stat.st_size, stat.st_mtime_ns]
-        if (old.get("fingerprint") == fingerprint and old.get("project") == project
+        if (old.get("format") == 3 and old.get("fingerprint") == fingerprint and old.get("project") == project
                 and old.get("parent") == (actual or parent)):
             continue
-        pos = old.get("offset", 0) if old.get("format") == 2 else 0
+        pos = old.get("offset", 0) if old.get("format") == 3 else 0
         with path.open("rb") as f:
             if pos and f.seek(0, 2) >= pos:
                 f.seek(max(0, pos - 128))
@@ -304,20 +306,26 @@ def sync(db, directory, root, project, children=(), discover=False):
                     pos = 0
             else:
                 pos = 0
+            cache = db.execute("SELECT metrics FROM context_economy WHERE id=?", (i,)).fetchone()
+            if not cache:
+                pos = 0
+            metrics = json.loads(cache[0]) if pos else {}
             rebuilding = not pos
             s = json.loads(json.dumps(old)) if pos else {}
             if not pos:
                 for k in (*REPORT, "orchestra"):
                     if k in old:
                         s[k] = old[k]
-            s.update(format=2, fingerprint=fingerprint, parent=(actual or parent) if i != root else actual, project=project,
+            s.update(format=3, fingerprint=fingerprint, parent=(actual or parent) if i != root else actual, project=project,
                      parent_source="session_meta" if actual else "conductor" if parent else None)
             f.seek(pos)
             for line in f:
                 if not line.endswith(b"\n"):
                     break
                 try:
-                    observe(s, obj(json.loads(line)))
+                    event = obj(json.loads(line))
+                    observe(s, event)
+                    economy.consume(metrics, s, event, i)
                 except (ValueError, RecursionError):
                     s["malformed"] = s.get("malformed", 0) + 1
                 pos += len(line)
@@ -331,10 +339,10 @@ def sync(db, directory, root, project, children=(), discover=False):
                         s[k] = old[k]
             if s != old:
                 changes.append(
-                    (i, root, json.dumps(s), json.dumps(old) if old else None)
+                    (i, root, json.dumps(s), json.dumps(old) if old else None, json.dumps(metrics))
                 )
     with db:
-        for i, group, raw, before in changes:
+        for i, group, raw, before, metrics in changes:
             if before is None:
                 db.execute(
                     "INSERT INTO orchestra_sessions VALUES(?,?,?)", (i, group, raw)
@@ -345,6 +353,7 @@ def sync(db, directory, root, project, children=(), discover=False):
                 (raw, i, group, before),
             ).rowcount:
                 raise ValueError("Concurrent sync, refresh again")
+            db.execute("INSERT OR REPLACE INTO context_economy VALUES(?,?)", (i, metrics))
 
 
 def refresh_registered(db, directory):
