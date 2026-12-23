@@ -187,6 +187,9 @@ export function Detail({ id, token }: { id: string; token: string }) {
         {run.source} · Orchestra kanıtı {run.orchestra_evidence || "yok"} · Test{" "}
         {run.tests || "—"} · Kabul {run.decision || "—"}
       </p>
+      {run.source === "registered_cli" && (
+        <a href={"#/economy/" + id}>Bağlam ekonomisi →</a>
+      )}
       <Timeline agents={run.agents} />
       {!!events.length && (
         <section>

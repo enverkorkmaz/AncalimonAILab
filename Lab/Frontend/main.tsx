@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
+  ChartSpline,
   Brain,
   ChartColumn,
   Folder,
@@ -19,11 +20,14 @@ import type { Publication } from "./Memory";
 import { Snapshot, Limits, Tokens, Timeline, num, when } from "./Telemetry";
 import { Detail, read, Runs, Skill } from "./Workspaces";
 
+import { Economy } from "./Economy";
+
 const menu = [
   ["overview", "Genel bakış", LayoutDashboard],
   ["live", "Canlı", Activity],
   ["history", "Geçmiş", History],
   ["telemetry", "Telemetri", ChartColumn],
+  ["economy", "Bağlam ekonomisi", ChartSpline],
   ["projects", "Projeler", Folder],
   ["brain", "Brain", Brain],
   ["skills", "Beceriler", Layers],
@@ -237,6 +241,9 @@ function App() {
                 ))}
               </>
             )}
+            {page === "economy" && (
+              <Economy key={id} id={id} token={key} tick={time} />
+            )}
             {page === "history" && id && (
               <Detail key={id} id={id} token={key} />
             )}
@@ -245,6 +252,7 @@ function App() {
                 {page === "telemetry" && (
                   <>
                     <Limits data={data} />
+                    <a href="#/economy">Bağlam ekonomisini incele →</a>
                     <p>
                       Kota hesap genelindedir. Önbellek girdiye, muhakeme
                       çıktıya dahildir. Eksik ölçümler çizgiyle gösterilir.

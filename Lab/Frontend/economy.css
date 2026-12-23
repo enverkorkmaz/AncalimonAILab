@@ -1,0 +1,135 @@
+.economy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eco-filters,
+.eco-metrics {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 12px;
+}
+.eco-filters label,
+.eco-metrics div,
+.economy small {
+  min-width: 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+.economy select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--line);
+}
+.eco-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.eco-line select {
+  width: auto;
+  margin: 0;
+}
+.eco-line h2 {
+  margin: 0;
+}
+.eco-metrics {
+  grid-template-columns: repeat(6, 1fr);
+  margin: 16px 0;
+}
+.eco-metrics b {
+  display: block;
+  color: var(--accent);
+  font-size: 18px;
+  margin-top: 4px;
+}
+.economy .growth {
+  padding: 8px 0;
+  border: 0;
+}
+.eco-table {
+  overflow: auto;
+}
+.eco-table table {
+  border-collapse: collapse;
+  font-size: 13px;
+  width: 100%;
+  white-space: nowrap;
+}
+.eco-table td,
+.eco-table th {
+  padding: 12px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.eco-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  text-align: left;
+  max-width: 160px;
+  white-space: normal;
+}
+.eco-table progress {
+  display: block;
+  margin: 4px 0 0;
+  height: 6px;
+  min-width: 60px;
+}
+.economy small {
+  display: block;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.eco-detail {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.eco-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.eco-detail dl {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 6px;
+}
+.eco-detail dt {
+  color: var(--mut);
+}
+.eco-detail dd {
+  margin: 0;
+}
+@media (max-width: 1050px) {
+  .eco-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .eco-metrics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 550px) {
+  .eco-filters {
+    grid-template-columns: 1fr;
+  }
+  .eco-table th:first-child {
+    max-width: 105px;
+  }
+  .economy .stats strong {
+    font-size: 17px;
+  }
+  .eco-metrics b {
+    font-size: 15px;
+  }
+}

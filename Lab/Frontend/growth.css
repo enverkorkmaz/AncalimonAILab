@@ -1,0 +1,210 @@
+.growth {
+  --growth-cached: light-dark(#9e8be4, #8873d2);
+  --growth-uncached: light-dark(#157e72, #58cdb0);
+  --growth-remainder: light-dark(#a1a9b8, #697587);
+  --growth-model: var(--accent, light-dark(#583abe, #b6a1ff));
+  --growth-effort: light-dark(#246c9b, #78bce9);
+  --growth-compact: var(--orange, light-dark(#bb3000, #ff8054));
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface, light-dark(#fff, #151820));
+  font-variant-numeric: tabular-nums;
+}
+.growth-header,
+.growth-detail-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.growth-header h3 {
+  margin: 0 0 3px;
+  font-size: 16px;
+}
+.growth-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 18px 0 12px;
+  color: var(--mut);
+  font-size: 12px;
+}
+.growth-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.growth-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  flex: none;
+}
+.growth-cached {
+  fill: var(--growth-cached);
+}
+.growth-uncached {
+  fill: var(--growth-uncached);
+}
+.growth-remainder {
+  fill: var(--growth-remainder);
+}
+.growth-legend .growth-cached {
+  background: var(--growth-cached);
+}
+.growth-legend .growth-uncached {
+  background: var(--growth-uncached);
+}
+.growth-legend .growth-remainder {
+  background: var(--growth-remainder);
+}
+.growth-legend .growth-unknown {
+  border: 1px dashed var(--mut);
+}
+.growth-legend .growth-compaction {
+  border-left: 2px dashed var(--growth-compact);
+  border-radius: 0;
+  width: 5px;
+}
+.growth-legend .growth-model {
+  background: var(--growth-model);
+  width: 3px;
+}
+.growth-legend .growth-effort {
+  background: var(--growth-effort);
+  width: 3px;
+}
+.growth-plot {
+  min-width: 0;
+}
+.growth .growth-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+.growth-svg text {
+  font:
+    11px "Segoe UI",
+    sans-serif;
+  fill: var(--mut);
+}
+.growth-grid {
+  stroke: var(--line);
+}
+.growth-svg .growth-zero {
+  stroke: var(--growth-uncached);
+  stroke-width: 1.5;
+}
+.growth-svg .growth-unknown {
+  stroke: var(--mut);
+  stroke-width: 2;
+  stroke-dasharray: 2 1;
+}
+.growth-svg .growth-compaction {
+  stroke: var(--growth-compact);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 4;
+  opacity: 0.9;
+}
+.growth-svg .growth-model {
+  stroke: var(--growth-model);
+  stroke-width: 2;
+}
+.growth-svg .growth-effort {
+  stroke: var(--growth-effort);
+  stroke-width: 2;
+}
+.growth-svg .growth-selection {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.85;
+}
+.growth-svg .growth-selection-dot {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.growth-navigation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+}
+.growth-navigation button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font:
+    24px/1 "Segoe UI",
+    sans-serif;
+}
+.growth-navigation input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--growth-model);
+  cursor: pointer;
+}
+.growth-navigation :focus-visible {
+  outline: 2px solid var(--growth-model);
+  outline-offset: 3px;
+}
+.growth-inspection {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--growth-model) 4%, transparent);
+}
+.growth-inspection dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.growth-inspection dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.growth-inspection small {
+  overflow-wrap: anywhere;
+}
+.growth-event-detail {
+  color: var(--growth-compact);
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+.growth-hint {
+  display: block;
+  margin-top: 10px;
+}
+.growth-empty {
+  text-align: center;
+  color: var(--mut);
+  padding: 34px 0;
+}
+@media (max-width: 760px) {
+  .growth,
+  .desk > section.growth,
+  .pairs > section.growth {
+    padding: 14px;
+  }
+  .growth-inspection dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .growth-legend {
+    gap: 7px 12px;
+  }
+}
