@@ -1,6 +1,6 @@
 # Orchestra v1.1 / v1.2 mikro A/B
 
-Durum: Tasarım. Çalıştırmak için ayrı kullanıcı onayı bekleniyor. Gerçek benchmark, kota tüketimi ve worktree hazırlığı henüz yapılmadı.
+İlk koşu 24 Aralık 2026 tarihinde tamamlandı. [Sonuçlar ve ölçüm sınırları](Mikro-AB-Sonuclar.md) ayrı tutuluyor. Aşağıdaki protokol ve boş tablo yeni koşularda kullanılabilir.
 
 ## 1. Sabit görev ve kabul
 
@@ -94,4 +94,4 @@ Değişim = B − A (sayısal, uygun yerde yüzde veya yüzde puanı), metinsel 
 | Ayrı değerlendirme uncached + output | | | |
 | Ayrı değerlendirme süresi (sn) | | | |
 
-Risk: cache ve kota durumu tam eşlenemeyebilir, çalıştırma sırası ve tek görevin zorluğu sonuçları etkileyebilir, telemetry bazı olayları yakalayamayabilir. Geçersiz/eksik çiftten tasarruf iddiası çıkarılmaz. Onaydan sonra [gözlem sözleşmesi](../Gozlem-v1.1.md) ve sabit ölçüm sürümüyle prosedür doğrulanır.
+Risk: cache ve kota durumu tam eşlenemeyebilir, çalıştırma sırası ve tek görevin zorluğu sonuçları etkileyebilir, telemetry bazı olayları yakalayamayabilir. Geçersiz/eksik çiftten tasarruf iddiası çıkarılmaz. Her yeni koşudan önce [gözlem sözleşmesini](../Gozlem-v1.1.md) ve ölçüm sürümünü doğrulayın.
