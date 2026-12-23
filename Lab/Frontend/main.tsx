@@ -169,7 +169,13 @@ function App() {
         </div>
         {error && (
           <p role="alert">
-            Gözlem sunucusuna erişilemiyor. Son okuma güncel olmayabilir.
+            {location.port === "8741" ? (
+              <a href="http://127.0.0.1:8742/">
+                Eski sunucu · Gözlem merkezini aç →
+              </a>
+            ) : (
+              "Gözlem sunucusuna erişilemiyor. Son okuma güncel olmayabilir."
+            )}
           </p>
         )}
         {data && (

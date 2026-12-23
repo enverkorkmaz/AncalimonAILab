@@ -304,6 +304,7 @@ def sync(db, directory, root, project, children=(), discover=False):
                     pos = 0
             else:
                 pos = 0
+            rebuilding = not pos
             s = json.loads(json.dumps(old)) if pos else {}
             if not pos:
                 for k in (*REPORT, "orchestra"):
@@ -324,7 +325,7 @@ def sync(db, directory, root, project, children=(), discover=False):
             s.update(
                 offset=pos, anchor=hashlib.sha256(f.read(min(128, pos))).hexdigest()
             )
-            if not pos and old and s.get("last") == old.get("last"):
+            if rebuilding and old and s.get("last") == old.get("last"):
                 for k in REPORT:
                     if k in old:
                         s[k] = old[k]

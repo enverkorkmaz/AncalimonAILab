@@ -44,14 +44,21 @@ export function Runs({
             <div>
               {head?.model || "—"}
               <small>
-                {head?.effort || "—"} · {r.agents.length} kayıt
+                {head?.effort || "—"} · {r.agents.length} kayıt{" "}
+                {r.shared_threads?.length
+                  ? " · " + r.shared_threads.length + " ortak UUID"
+                  : ""}
               </small>
             </div>
             <Status value={r.status} />
             <div>
               {known.length ? num(known.reduce((s, a) => s + a.total, 0)) : "—"}
               <small>
-                {known.length === r.agents.length ? "token" : "bilinen token"}
+                {r.shared_threads?.length
+                  ? "ortaklar hariç"
+                  : known.length === r.agents.length
+                    ? "token"
+                    : "bilinen token"}
               </small>
             </div>
           </a>

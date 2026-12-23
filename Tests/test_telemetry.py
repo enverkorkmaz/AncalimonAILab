@@ -136,6 +136,19 @@ class Telemetry(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.read(children=["../other"])
 
+    def test_rebuild_preserves_same_turn_marks(self):
+        self.read()
+        self.db.execute("""UPDATE orchestra_sessions SET data=json_set(data,
+                        '$.format', 1, '$.tests', 'passed', '$.decision', 'accepted')""")
+        result = self.read()["runs"][0]
+        self.assertEqual((result["tests"], result["decision"]), ("passed","accepted"))
+        started = event("event_msg", type="task_started")
+        started["timestamp"] = "2026-12-21T20:01:00Z"
+        append(self.path, started)
+        resumed = self.read()["runs"][0]
+        self.assertIsNone(resumed["tests"])
+        self.assertIsNone(resumed["decision"])
+
     def test_duplicate_rollout_and_fresh_context(self):
         import shutil
         other = self.path.with_name(f"rollout-resumed-{self.root}.jsonl")

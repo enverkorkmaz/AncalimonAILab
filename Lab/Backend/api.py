@@ -120,7 +120,7 @@ class Lab:
         return {"brain_available": brain_view.CLI.is_file(), **telemetry.summary(self.db, focus=focus, project=project, agent_filter=agent, page=page, size=size), "refresh_unavailable": len(self.telemetry_unavailable)}
 
 
-def create_app(state=ROOT / ".runtime", host="127.0.0.1:8741"):
+def create_app(state=ROOT / ".runtime", host="127.0.0.1:8742"):
     lab = Lab(state, host)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lab.lifespan)
     app.state.lab = lab
