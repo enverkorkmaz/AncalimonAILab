@@ -8,11 +8,10 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from Lab.Backend import api
+from Lab.Backend.Fleet import legacy as api
 from Lab.Backend.Fleet import runtime
 
-app = api.create_app()
-s = app.state.lab
+s = api.LegacyFleet()
 
 
 ASTRA = "gpt-6.3-astra"
@@ -218,7 +217,7 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(s.runs[0]["status"], "error")
             self.assertNotIn("--ephemeral", cli.await_args.args)
             self.assertFalse(
-                (await s.telemetry_summary())["runs"][0]["agents"][0]["verified"]
+                runtime.telemetry.summary(s.db)["runs"][0]["agents"][0]["verified"]
             )
 
     async def test_cli_routes(self):

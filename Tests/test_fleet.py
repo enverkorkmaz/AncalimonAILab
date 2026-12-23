@@ -4,11 +4,10 @@ import unittest
 from unittest.mock import patch
 
 # Never recover, enqueue or modify actual user runs on import.
-from Lab.Backend import api
+from Lab.Backend.Fleet import legacy as api
 from Lab.Backend.Fleet import runtime
 
-app = api.create_app()
-s = app.state.lab
+s = api.LegacyFleet()
 
 
 def plan(count):

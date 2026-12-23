@@ -10,11 +10,10 @@ from pydantic import ValidationError
 from Lab.Backend.Fleet import integration
 from Lab.Backend import launcher
 
-from Lab.Backend import api
+from Lab.Backend.Fleet import legacy as api
 from Lab.Backend.Fleet import runtime
 
-app = api.create_app()
-s = app.state.lab
+s = api.LegacyFleet()
 
 
 SOL = runtime.MODEL
@@ -61,7 +60,8 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(options["models"], MODELS)
         self.assertEqual(options["files"], sorted(runtime.ALLOWED))
         self.assertEqual(set(options["workspaces"]), {"lab", "okx"})
-        self.assertTrue(any(route.path == "/launcher" and "GET" in route.methods for route in app.routes))
+        from Lab.Backend.api import create_app
+        self.assertNotIn("/launcher", [route.path for route in create_app().routes])
 
     async def test_invalid_fields_never_start(self):
         for fields in (

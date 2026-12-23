@@ -16,7 +16,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-from Lab.Backend.Brain.memory import CLI
+CLI = Path(os.environ.get("AVENOX_BEYIN_CLI", Path(__file__).resolve().parents[5] / "AncalimonAILab" / "Brain" / "beyin.py"))
 
 ROOTS = {"knowledge", "notes"}
 COMPANION = {"Last-Session.md", "Threads.md", "Kurallar.md"}

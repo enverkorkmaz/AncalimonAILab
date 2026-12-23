@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
+from Lab.Backend.Telemetry.reconcile import reconcile
+
 DB = Path(__file__).resolve().parents[3] / ".runtime/fleet.db"
 FIELDS = {
     "input": "input_tokens",
@@ -117,8 +119,11 @@ def observe(s, event):
         "task_failed",
     ) and ms >= s.get("last", 0):
         if typ == "task_started" and ms > s.get("last", 0):
-            for k in ("tests", "decision", "outcome"):
+            for k in ("tests", "decision", "outcome", "failure", "changed"):
                 s.pop(k, None)
+        item = [ms, typ]
+        if not s.get("timeline") or s["timeline"][-1] != item:
+            s["timeline"] = (s.get("timeline", []) + [item])[-80:]
         s["last"] = ms
         s["status"] = {"task_started": "running", "task_complete": "done"}.get(
             typ, "error"
@@ -144,7 +149,7 @@ def observe(s, event):
         return
     # Absolute counters. A duplicate or resume observation never adds a second copy.
     values = usage(raw)
-    if all(values[k] is None for k in FIELDS):
+    if values["total"] is None and (s.get("usage", {}).get("total") is not None or all(values[k] is None for k in FIELDS)):
         return
     if values != s.get("usage"):
         pair = s.get("current", [None, None])
@@ -280,7 +285,12 @@ def sync(db, directory, root, project, children=(), discover=False):
             else:
                 pos = 0
             s = json.loads(json.dumps(old)) if pos else {}
-            s.update(parent=actual if actual in links else parent, project=project)
+            if not pos:
+                for k in ("role", "brief", "delegation", "selection", "parallel", "depends", "ownership", "orchestra"):
+                    if k in old:
+                        s[k] = old[k]
+            s.update(parent=(actual or parent) if i != root else actual, project=project,
+                     parent_source="session_meta" if actual else "conductor" if parent else None)
             f.seek(pos)
             for line in f:
                 if not line.endswith(b"\n"):
@@ -313,7 +323,7 @@ def sync(db, directory, root, project, children=(), discover=False):
 
 
 def refresh_registered(db, directory):
-    """Refresh only previously registered Orchestra groups, including new linked children."""
+    """Refresh only previously registered Orchestra groups, without scanning unrelated headers."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='orchestra_sessions'").fetchone():
         return []
     roots = [r[0] for r in db.execute(
@@ -322,7 +332,7 @@ def refresh_registered(db, directory):
     unavailable = []
     for root in roots:
         try:
-            sync(db, directory, root, None, discover=True)
+            sync(db, directory, root, None)
         except (OSError, ValueError, sqlite3.Error):
             unavailable.append(root)
     return unavailable
@@ -383,7 +393,9 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
             )
             a.update(s.get("usage", {}))
             a["verified"] = True if m and effort else None
-            a.update(source="registered_cli", usage_source="codex_jsonl",
+            a.update(source="registered_cli", usage_source="codex_jsonl", usage_kind="absolute",
+                     timeline=s.get("timeline", []), parent_source=s.get("parent_source"),
+                     reported={k: s[k] for k in REPORT if k in s},
                      model_evidence="mixed" if len({p[0] for p in pairs if p[0]}) > 1
                      else "observed" if m else "unknown")
             for field in ("tests", "decision", "outcome"):
@@ -409,6 +421,7 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
             r["agents"].append(a)
             if i == group:
                 r.update(
+                    orchestra_evidence="reported" if s.get("orchestra") else None,
                     start=a["start"],
                     end=a["end"],
                     status=a["status"],
@@ -430,15 +443,18 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
                     agent(a),
                     lane=a.get("lane", "single"),
                     thread=uid(a.get("thread")),
-                    source="fleet", usage_source="fleet",
+                    source="fleet", usage_source="fleet", usage_kind="turn", parent_source="fleet",
                     measured=a.get("measured"),
                     model_evidence="observed" if a.get("verified") is True or
                     a.get("observed_model") else "requested",
-                    parent=(lead if lead and a.get("lane") != "lead" else r.get("conductor")),
+                    parent=(lead if lead and a.get("lane") != "lead" else uid(r.get("conductor"))),
                 )
                 for a in r.get("lanes", [r])
                 if not a.get("supplied")
             ]
+            for item in agents:
+                if item["status"] in ("running", "queued"):
+                    item["status"] = "unknown"
             result.append(
                 {
                     "id": str(r["id"]),
@@ -448,7 +464,7 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
                     if r.get("orchestra_evidence") in ("verified", "requested")
                     else "requested" if r.get("mode") == "orchestra" else None,
                     "project": "OkxWaveLab" if r.get("workspace")=="okx" else "Ancalimon AI Lab",
-                    "status": r["status"],
+                    "status": "unknown" if r["status"] in ("running","queued") else r["status"],
                     "start": r.get("start"),
                     "end": r.get("end"),
                     "agents": agents,
@@ -457,44 +473,6 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
                     "decision": "accepted" if r.get("merged") else r.get("decision"),
                 }
             )
-    # Resolve ownership globally. JSONL totals are absolute; Fleet turn
-    # counters are fallback observations when no absolute total exists.
-    copies = {}
-    for r in result:
-        for a in r["agents"]:
-            if uid(a["thread"]):
-                copies.setdefault(uid(a["thread"]), []).append((r, a))
-    for entries in copies.values():
-        def rank(entry):
-            r, a = entry
-            return (a["total"] is not None,
-                    a["usage_source"] == "codex_jsonl" and a["total"] is not None,
-                    (a.get("measured") or 0) * 1000 or a["end"] or
-                    r["end"] or a["start"] or r["start"] or 0,
-                    str(r["id"]))
-
-        _, winner = max(entries, key=rank)
-        winner["sources"] = sorted({a["source"] for _, a in entries})
-        observed = [a for _, a in entries if a["model_evidence"] == "observed"]
-        mixed = any(a["model_evidence"] == "mixed" for _, a in entries)
-        for field in ("model", "effort"):
-            evidence = {a[field] for a in observed if a[field]}
-            if len(evidence) > 1:
-                winner[field] = None
-                winner["model_evidence"] = "conflicting"
-                winner["verified"] = False
-        if mixed:
-            winner["model"] = None
-            winner["model_evidence"] = "mixed"
-            winner["verified"] = None
-        parents = {uid(a["parent"]) for _, a in entries if uid(a["parent"])}
-        if len(parents) > 1:
-            winner["parent"] = None
-            winner["parent_conflict"] = True
-        for r, a in entries:
-            if a is not winner:
-                r["agents"] = [other for other in r["agents"] if other is not a]
-
     result.sort(key=lambda r: (r["start"] or 0, str(r["id"])), reverse=True)
     selected = []
     for r in result:
@@ -506,13 +484,14 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
             continue
         if until is not None and (r["start"] is None or r["start"] > until):
             continue
-        if agent_filter:
+        selected.append(r)
+    reconcile(result, selected, FIELDS)
+    if agent_filter:
+        for r in selected:
             r["agents"] = [a for a in r["agents"] if any(
                 agent_filter.casefold() in str(a.get(k) or "").casefold()
                 for k in ("lane", "thread", "model", "effort", "status", "source"))]
-            if not r["agents"]:
-                continue
-        selected.append(r)
+        selected = [r for r in selected if r["agents"]]
     data = {"quota": quota(newest, now), "runs": selected}
     if page is None:
         return data
@@ -551,6 +530,23 @@ def compact(data):
     }
 
 
+REPORT = ("role", "brief", "delegation", "selection", "parallel", "depends",
+          "ownership", "failure", "changed", "tests", "decision", "outcome", "retries")
+
+
+def report(args):
+    marks = {k: v for k, v in vars(args).items() if k in REPORT and v is not None}
+    if args.orchestra:
+        marks["orchestra"] = True
+    if number(marks.get("retries", 0)) is None:
+        raise ValueError("Invalid retries")
+    for value in marks.values():
+        if isinstance(value, str) and (not 0 < len(value.strip()) <= 180
+                or not value.isprintable() or re.search(r"(?i)sk-|bearer |password|api.key|://|[A-Z]:[\\/]", value)):
+            raise ValueError("Use a brief non-sensitive label or relative path")
+    return marks
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", default=os.getenv("CODEX_THREAD_ID"))
@@ -567,9 +563,17 @@ def main():
     parser.add_argument("--decision", choices=["accepted", "rejected"])
     parser.add_argument("--outcome", choices=["done", "error"])
     parser.add_argument("--retries", type=int)
+    parser.add_argument("--orchestra", action="store_true", help="Conductor reports skill use")
+    for field in REPORT[:9]:
+        parser.add_argument("--" + field)
     args = parser.parse_args()
+    try:
+        marks = report(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.history and any(
         (
+            marks,
             args.child,
             args.expect,
             args.mark,
@@ -595,14 +599,7 @@ def main():
                 actual = json.loads(row[0]).get("current") if row else None
                 if actual != args.expect:
                     parser.error("Runtime model/effort unavailable or mismatched")
-            marks = {
-                k: v
-                for k, v in vars(args).items()
-                if k in ("tests", "decision", "outcome", "retries") and v is not None
-            }
             if marks:
-                if number(marks.get("retries", 0)) is None:
-                    parser.error("Invalid retries")
                 target = uid(args.mark or args.session)
                 if not db.execute(
                     "UPDATE orchestra_sessions SET data=json_patch(data,?) WHERE root=? AND id=?",

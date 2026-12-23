@@ -77,6 +77,9 @@ class Telemetry(unittest.TestCase):
         other, _ = self.session()
         append(path, count(30))
         self.assertEqual(t.refresh_registered(self.db, self.home), [])
+        # Background refresh must not inspect unregistered sessions.
+        self.assertEqual(len(t.summary(self.db, NOW)["runs"][0]["agents"]), 1)
+        self.read(children=[child])
         agents = t.summary(self.db, NOW)["runs"][0]["agents"]
         self.assertEqual({a["thread"] for a in agents}, {self.root, child})
         self.assertNotIn(other, {a["thread"] for a in agents})
