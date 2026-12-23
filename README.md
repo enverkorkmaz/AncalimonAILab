@@ -1,7 +1,96 @@
-# Ancalimon AI Lab · Orchestra v1.1
+# Ancalimon AI Lab
 
-Görevleri Codex'ten başlatın. Orchestra seçili ana oturumda iş bölümünü yönetir. Python izin verilen çalışma kayıtlarını ölçer. Yerel Lab geçmişi, canlı oturumları, tokenları, kota pencerelerini ve Brain kaynaklarını gösterir.
+**Codex çalışmalarını ikinci bir ekrandan izlemek için yerel gözlem paneli.**
 
-[Kurulum ve kullanım](KULLANIM.md) · [Teslim ve geri dönüş](Docs/Gozlem-v1.1.md) · [Karar ve kaynaklar](Docs/Orchestra/Karsilastirma-v1.1.md) · [Yol haritası](Docs/ROADMAP.md)
+Hangi ajanlar aynı anda çalıştı? Bir görevi hangi model ve muhakeme düzeyiyle tamamladılar? Girdinin ne kadarı önbellekten geldi? Ancalimon AI Lab, kaydettiğiniz Codex oturumlarından bu soruların yanıtlarını toplar. Bir çalışmanın zaman çizelgesini, tüketimini ve varsa test ve kabul kayıtlarını birlikte inceleyebilirsiniz.
 
-Panelin çalışması Orchestra için ön koşul değildir. Ücretli API geçişi, arka plan ajanı ve otomatik kota kuralı yoktur. Eski Fleet kayıtları aynı yerel SQLite dosyasından okunur. Özel kasa, günlükler, yedekler ve kullanıcı ayarları Git dışında kalır.
+Görevleri **Codex** uygulamasından başlatırsınız. **Orchestra v1.1** gerektiğinde iş bölümünü yönetir. Paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda Lab kayıtlı oturumların ölçümlerini günceller. Gözlem için ek model çağrısı yapılmaz.
+
+[Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Orchestra v1.1](Skills/ancalimon-orchestra/SKILL.md) · [Yol haritası](Docs/ROADMAP.md)
+
+## Hızlı başlangıç
+
+Windows ve PowerShell için Git, Python 3.12, Node.js ve npm gerekir. Gerçek oturumları izlemek için aynı kullanıcı hesabında yerel Codex kayıtları bulunmalıdır. Brain ve Orchestra isteğe bağlıdır.
+
+### 1. Paneli çalıştırın
+
+```powershell
+git clone https://github.com/enverkorkmaz/AncalimonAILab.git
+cd AncalimonAILab
+py -3.12 -m pip install -r requirements.txt
+npm ci
+npm run build
+py -3.12 server.py
+```
+
+Tarayıcıda [127.0.0.1:8742](http://127.0.0.1:8742) adresini açın. Sonraki açılışlarda Windows üzerinden [Baslat.cmd](Baslat.cmd) dosyasını kullanabilirsiniz. Arayüz kaynaklarını değiştirdiğinizde `npm run build` komutunu yeniden çalıştırın.
+
+> **Önceki sürümden geçiyorsanız** eski Fleet sunucusu 8741 portunda çalışmaya devam edebilir. Etkin işleri kontrol edip eski sunucuyu kendi terminalinden kapatın. Yeni panel 8742 portunu kullanır.
+
+### 2. İlk oturumu kaydedin
+
+Codex'te bir görev başlatın. İzlemek istediğiniz oturumun UUID'sini kullanarak depo kökünde ikinci bir PowerShell penceresinden çalıştırın.
+
+```powershell
+$oturum = Read-Host "Codex oturum UUID"
+py -3.12 telemetry.py --session $oturum --project Lab --detail
+```
+
+`Lab` proje etiketidir. Kendi kısa proje kodunuzu kullanabilirsiniz. Komutu çalışan Codex oturumunun içinden çağırıyorsanız ve `CODEX_THREAD_ID` tanımlıysa `--session` parametresini atlayabilirsiniz.
+
+### 3. Çalışmayı izleyin
+
+**Canlı** ekranında etkin grubu seçin. Ayrıntı sayfasında üst oturum bağlantılarını, ajanların çalışma aralıklarını ve sayaç kaynaklarını inceleyin. Görev bittikten sonra aynı sayfaya **Geçmiş** üzerinden ulaşabilirsiniz. Kayıtlarınızı terminalden özetlemek için `py -3.12 telemetry.py --history` kullanın.
+
+## Panelde gezinme
+
+| Ekran | Ne görebilirsiniz? |
+|---|---|
+| Genel bakış | Etkin oturumlar, alt ajanlar, son çalışmalar ve hesap kotası |
+| Canlı | Aynı zaman ekseninde çalışan ajanlar ve üst oturum ilişkileri |
+| Geçmiş | Bağlantısı paylaşılabilen yerel ayrıntı sayfası, kayıtlı olaylar, test ve kabul bilgileri |
+| Telemetri | Model ve görev bazında girdi, önbellek, çıktı ve muhakeme sayaçları |
+| Projeler | Proje etiketine göre gruplanmış çalışmalar |
+| Brain | Yerel bilgi haritası, kaynak bağlantıları ve kayıt makbuzları |
+| Beceriler | Depodaki gerçek SKILL.md içerikleri ve Codex keşif yoluyla eşleşme durumu |
+
+## Ölçümleri okuma
+
+Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz girdi 2.000'dir. Model 500 çıktı tokenı ürettiyse ham toplam 10.500 olur. Önbellek girdiye, muhakeme çıktıya zaten dahildir.
+
+- **Oturum kimliği** aynı UUID ile devam eden bir oturumun kümülatif sayaçlarını tekrar toplamayı önler. Eski Fleet tur ölçümü kullanıldığında kaynak ayrıca gösterilir.
+- **Model ve efor** için Codex'in `turn_context` kaydı kullanılır. Rol, görev özeti ve delegasyon gerekçesi gibi Conductor bildirimleri ayrı gösterilir.
+- **Eksik veri** çizgiyle gösterilir. Sürecin tamamlanması, testlerin geçmesi ve görevin kabul edilmesi ayrı sonuçlardır.
+- **Kota** erişilebildiğinde beş saatlik ve haftalık hesap pencerelerinden gelir. Ham token payından bir ajanın kota maliyeti çıkarılamaz.
+
+## Orchestra v1.1 ile çalışma
+
+[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Bağımsız bir iş için gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
+
+Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
+
+## Veriler nerede tutulur?
+
+| Bileşen | Sorumluluk |
+|---|---|
+| [telemetry.py](telemetry.py) ve [Telemetry](Lab/Backend/Telemetry/) | İzinli JSONL kayıtlarını artımlı okur ve ölçümleri yerel `.runtime/fleet.db` dosyasına yazar. |
+| [Yerel API](Lab/Backend/api.py) | Yalnızca `127.0.0.1` üzerinde gözlem verisi sunar. Panelden ajan başlatma, durdurma veya Git işlemi yapma yolu yoktur. |
+| [Arayüz](Lab/Frontend/) | React ve TypeScript ile zaman çizelgelerini, geçmişi ve tüketimi gösterir. |
+| [Brain bağlantısı](Lab/Backend/Brain/brain_view.py) | Ayrı tutulan özel kasayı salt okunur açar. Farklı bir kurulumda `AVENOX_BEYIN_CLI` değişkenine `beyin.py` yolunu verin. |
+
+Otomatik yenileme yalnızca kayıtlı oturumları izler. `--discover` daha geniş bir oturum başlığı taraması yapar. Yalnızca açıkça izin verilen kapsamda kullanın. Özel kasayı, oturum dosyalarını, SQLite yedeklerini ve kullanıcı ayarlarını Git dışında tutun.
+
+## Geliştirme ve doğrulama
+
+Test bağımlılıkları için aşağıdaki komutları depo kökünden çalıştırın. Tarayıcı testi Microsoft Edge kullanır.
+
+```powershell
+py -3.12 -m pip install -r requirements-dev.txt
+py -3.12 -m unittest discover
+py -3.12 -m unittest discover -s Skills/ancalimon-orchestra/scripts
+npm run build
+node Tests/smoke.cjs
+git diff --check
+```
+
+[Kurulum ve kullanım](KULLANIM.md) · [Mimari, test kanıtları ve geri dönüş](Docs/Gozlem-v1.1.md) · [Orkestrasyon araştırması](Docs/Orchestra/Karsilastirma-v1.1.md) · [Kaynaklar ve lisanslar](Skills/ancalimon-orchestra/UPSTREAM.md)
