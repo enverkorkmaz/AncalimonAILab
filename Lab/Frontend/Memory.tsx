@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   Brain,
   CheckCircle2,
-  RefreshCw,
   FileCheck2,
   Hourglass,
   AlertCircle,
@@ -38,43 +37,10 @@ const labels = {
 export function MemoryCard({
   item,
   runId,
-  token,
-  refresh,
-  confirmResult,
 }: {
-  item?: Publication;
+  item: Publication;
   runId: number;
-  token: string;
-  confirmResult?: boolean;
-  refresh?: () => void;
 }) {
-  const [pending, set] = useState(false),
-    [error, fail] = useState("");
-  const [summary, edit] = useState("");
-  async function record() {
-    set(true);
-    fail("");
-    try {
-      const response = await fetch("/memory/" + runId, {
-        method: "POST",
-        headers: { "X-Fleet": token, "Content-Type": "application/json" },
-        body: confirmResult
-          ? JSON.stringify({ summary: item?.confirmed || summary })
-          : undefined,
-      });
-      if (!response.ok) {
-        fail((await response.json()).detail || "Kayıt reddedildi");
-        return;
-      }
-      refresh?.();
-    } catch {
-      fail(
-        "Kayıt isteği alınamadı. Bağlantıyı ve görev durumunu kontrol edin.",
-      );
-    } finally {
-      set(false);
-    }
-  }
   const saved = item?.status === "saved",
     blocked = item?.status === "blocked";
   return (
@@ -132,33 +98,6 @@ export function MemoryCard({
       )}
       {!saved && item?.error && <p role="alert">{item.error}</p>}
       {!saved && item?.sha && <p>Not yazıldı. Makbuz onayı bekleniyor.</p>}
-      {confirmResult && !item && (
-        <label>
-          Sonucu kaynaklarıyla karşılaştırın. Yalnız doğruladığınız bulguyu ve
-          kaynak adını yazın. Gizli bilgi eklemeyin.
-          <textarea
-            value={summary}
-            maxLength={500}
-            onChange={(e) => edit(e.target.value)}
-          />
-        </label>
-      )}
-      {(!item || blocked) && (
-        <button
-          disabled={
-            pending || !token || (confirmResult && !item && !summary.trim())
-          }
-          onClick={record}
-        >
-          <RefreshCw />
-          {item
-            ? "Yeniden dene"
-            : confirmResult
-              ? "Doğruladım, Brain’e kaydet"
-              : "İncele ve kaydet"}
-        </button>
-      )}
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }
