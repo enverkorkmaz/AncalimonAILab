@@ -49,6 +49,7 @@ py -3.12 telemetry.py --session $oturum --project Lab --detail
 | Genel bakış | Etkin oturumlar, alt ajanlar, son çalışmalar ve hesap kotası |
 | Canlı | Aynı zaman ekseninde çalışan ajanlar ve üst oturum ilişkileri |
 | Geçmiş | Bağlantısı paylaşılabilen yerel ayrıntı sayfası, kayıtlı olaylar, test ve kabul bilgileri |
+| [Bağlam ekonomisi](Docs/Context-Economy.md) | Çağrı grafiği, tur ve ajan filtreleri, tüketim dağılımı, araç çıktıları |
 | Telemetri | Model ve görev bazında girdi, önbellek, çıktı ve muhakeme sayaçları |
 | Projeler | Proje etiketine göre gruplanmış çalışmalar |
 | Brain | Yerel bilgi haritası, kaynak bağlantıları ve kayıt makbuzları |
