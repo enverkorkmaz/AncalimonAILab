@@ -136,6 +136,28 @@ class Telemetry(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.read(children=["../other"])
 
+    def test_duplicate_rollout_and_fresh_context(self):
+        import shutil
+        other = self.path.with_name(f"rollout-resumed-{self.root}.jsonl")
+        append(self.path, count(100))
+        self.read()
+        shutil.copyfile(self.path, other)
+        started = event("event_msg", type="task_started", turn_id=str(uuid4()))
+        started["timestamp"] = "2026-12-21T20:01:00Z"
+        append(other, started)
+        self.assertIsNone(t.runtime(self.root, self.home))
+        context = event("turn_context", model=SOL, effort="high", turn_id=started["payload"]["turn_id"])
+        context["timestamp"] = started["timestamp"]
+        total = count(200)
+        total["timestamp"] = started["timestamp"]
+        append(other, context, total)
+        self.assertEqual(t.runtime(self.root, self.home), (SOL, "high"))
+        self.assertEqual(self.read()["runs"][0]["agents"][0]["total"], 203)
+        append(self.path, count(300))
+        self.assertIsNone(t.runtime(self.root, self.home))
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            self.read()
+
     def test_quota(self):
         self.assertIsNone(self.read()["quota"]["weekly"])
         append(

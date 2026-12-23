@@ -213,20 +213,31 @@ export function Detail({ id, token }: { id: string; token: string }) {
   );
 }
 
-export function Skill({ token }: { token: string }) {
+export function Skill({ token, id }: { token: string; id?: string }) {
   const [data, set] = useState<{
+      names?: string[];
       linked: boolean;
       body: string;
       source: string;
     }>(),
     [error, fail] = useState(false);
   useEffect(() => {
-    read<typeof data>("/skills", token)
+    read<typeof data>(
+      "/skills?name=" + encodeURIComponent(id || "ancalimon-orchestra"),
+      token,
+    )
       .then(set)
       .catch(() => fail(true));
-  }, [token]);
+  }, [token, id]);
   return data ? (
     <section>
+      <div className="filters">
+        {data.names?.map((name) => (
+          <a key={name} href={"#/skills/" + name}>
+            {name}
+          </a>
+        ))}
+      </div>
       <h3>{data.source}</h3>
       <small>
         {data.linked

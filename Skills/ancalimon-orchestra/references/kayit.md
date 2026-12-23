@@ -3,12 +3,14 @@
 Lab kökünden `$meter='D:/codex/GitHub/AncalimonAILab/telemetry.py'`. Varsayılan kök CODEX_THREAD_ID. Eksikse gerçek --session UUID ver. Kimlik uydurma.
 
 ~~~powershell
-py -3.12 $meter --project Orchestra
-py -3.12 $meter --child $thread --mark $thread --expect gpt-6.2-sol medium
+py -3.12 $meter --project Lab --orchestra --role Conductor --brief "Kısa görev adı" --selection "Kullanıcı seçimi"
+py -3.12 $meter --child $thread --mark $thread --role Reviewer --delegation "Bağımsız kontrol" --selection "Karmaşık hata" --parallel "Ayrı okuma" --ownership "Salt okuma"
+py -3.12 $meter --mark $thread --expect gpt-6.2-sol high
 py -3.12 $meter --detail
-py -3.12 $meter --history --detail
 ~~~
 
---child yalnız kendi bağımsız sürecine aittir. Fleet'in yönettiği ajanları ikinci kez ekleme. Başarısızlık doğrulandıysa --mark UUID --outcome error, gerçek ek deneme sayısı biliniyorsa --retries N kullan. Kök için kanıt varsa --tests passed veya failed, --decision accepted veya rejected. Bunlar Conductor beyanıdır. Aynı oturumda devam toplamı artırabilir. Karma modeli tek modele yazma. Panel yalnız kaydedilen son örneği okur.
+--expect için yeni turn_context bekle. Eşleşmezse kabul etme. Gerekirse --depends, --changed, --failure, --retries, --tests passed|failed, --decision accepted|rejected ve --outcome done|error kullan. Yalnız bilinen alanlar. Değerler kısa, hassas olmayan etiketlerdir. İstem, komut çıktısı, özel ad, sır, mutlak yol veya düşünce zinciri yazma. --mark olmadan kayıt köke aittir. --orchestra yalnız gerçek kullanım beyanı. --project bir sınıflandırma alanı.
+
+Bağımsız UUID'yi yalnız bir köke bağla. Standart Codex oturumu için --session UUID --project Kod yeterli. --discover tüm oturum başlıklarına bakar, yalnız kapsam açıkça izinliyse kullan. Otomatik yenileme yalnız kayıtlı kimliklerle çalışır. --history kayıtlı geçmişi okur. Karma modeli tek modele yazma.
 
 Lab için izinliyse `py -3.12 D:/codex/AncalimonAILab/Brain/beyin.py note-read knowledge/concepts/ancalimon-ai-lab.md`. Gerekirse yalnız ilgili context sorgusu. Kalıcı sonuçta gerçek kaynak, commit ve test kanıtıyla note-read → note-edit (mevcut hash ile) veya note-create. Geri oku. session-writes --harness codex ile doğrulanan köprü kimliğini receipt --harness codex --session ... --event-id ... --summary ... --ref ... için kullan, evidence durumunu denetle. Köprü eksikse bildir. Ham sayaç, log, kişisel bilgi ve geçici sorunları hafızaya kopyalama. Otomatik AI incelemesi açma.

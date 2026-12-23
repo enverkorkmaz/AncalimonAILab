@@ -61,9 +61,9 @@ class Observation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "kök ı"
             db = store.connect(state)
-            store.save_run(db, dict(id=1, task="history", start=1, status="running",
+            store.save_run(db, dict(id=1, task="private-history", start=1, status="running",
                                     events=[[1,"start","sensitive","lane"]]), None)
-            store.save_publication(db, dict(id=1, status="queued"))
+            store.save_publication(db, dict(id=1, status="queued", text="private-note"))
             db.close()
             app = create_app(state, "testserver")
             with patch("subprocess.Popen", side_effect=AssertionError), TestClient(app) as c:
@@ -74,10 +74,13 @@ class Observation(unittest.TestCase):
                     self.assertEqual(c.post(url).status_code, 405)
                 self.assertEqual(c.get("/launcher").status_code, 404)
                 self.assertEqual(c.get("/history").json()[0]["status"], "running")
+                self.assertNotIn("private-history", c.get("/history").text)
+                self.assertNotIn("private-note", c.get("/memory").text)
                 self.assertNotIn("sensitive", c.get("/history/1").text)
                 self.assertEqual(c.get("/memory").json()[0]["status"], "queued")
                 self.assertEqual(c.get("/telemetry?focus=1&page=1").json()["total"], 1)
                 self.assertEqual(c.get("/telemetry?page=0").status_code, 422)
+                self.assertEqual(c.get("/skills?name=../Brain").status_code, 404)
                 self.assertIn("ancalimon-orchestra", c.get("/skills").json()["body"])
             with sqlite3.connect(state / "fleet.db") as db:
                 self.assertEqual(db.execute("pragma integrity_check").fetchone(), ("ok",))

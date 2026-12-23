@@ -184,7 +184,7 @@ function App() {
               <>
                 <div className="stats">
                   {[
-                    ["Etkin grup", live.length],
+                    ["Etkin alt ajan", active.filter((a) => a.parent).length],
                     ["Etkin oturum", active.length],
                     ["Kayıtlı çalışma", runs.length],
                     [
@@ -208,7 +208,10 @@ function App() {
                 <Runs names={names} runs={runs.slice(0, 7)} />
                 <p>
                   Collector · {agents.length - known.length} eksik sayaç ·{" "}
-                  <a href="#/brain">Brain bağlantısını incele →</a>
+                  <a href="#/brain">
+                    Brain CLI ·{" "}
+                    {data.brain_available ? "mevcut" : "doğrulanamadı"} →
+                  </a>
                 </p>
               </>
             )}
@@ -290,7 +293,7 @@ function App() {
                 loadError={memoryError}
               />
             )}
-            {page === "skills" && <Skill token={key} />}
+            {page === "skills" && <Skill key={id} id={id} token={key} />}
           </>
         )}
       </main>

@@ -40,6 +40,7 @@ export type Run = {
 export type Snapshot = {
   runs: Run[];
   refresh_unavailable: number;
+  brain_available?: boolean;
   quota: Record<
     string,
     { remaining: number; at: number; reset?: number; stale: boolean } | null

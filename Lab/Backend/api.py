@@ -49,7 +49,7 @@ class Lab:
         return res
 
     async def history(self):
-        return [dict(id=r["id"], task=r["task"], start=r["start"], end=r.get("end"), status=r["status"],
+        return [dict(id=r["id"], task=f"Fleet #{r['id']}", start=r["start"], end=r.get("end"), status=r["status"],
                      agents=[{k:a.get(k) for k in ("role","start","end","status")} for a in r.get("lanes", [r])])
                 for (raw,) in self.db.execute("SELECT data FROM runs ORDER BY id DESC")
                 for r in [json.loads(raw)]]
@@ -70,7 +70,10 @@ class Lab:
         return note
 
     async def memory_list(self):
-        return [json.loads(raw) for raw, in self.db.execute("SELECT data FROM publications ORDER BY id DESC")]
+        fields = ("id", "status", "merged", "saved", "receipt", "source", "sha", "event")
+        return [{k: record[k] for k in fields if k in record}
+                for raw, in self.db.execute("SELECT data FROM publications ORDER BY id DESC")
+                for record in [json.loads(raw)]]
 
     async def historical_run(self, run_id: int):
         row = self.db.execute("SELECT data FROM runs WHERE id=?", (run_id,)).fetchone()
@@ -85,12 +88,17 @@ class Lab:
     async def bootstrap(self):
         return {"key": self.key, "mode": "observer"}
 
-    def skills(self):
-        folder = ROOT / "Skills" / "ancalimon-orchestra"
-        installed = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex") / "skills/ancalimon-orchestra"
-        return {"linked": installed.resolve() == folder.resolve(),
-                "source": "Skills/ancalimon-orchestra/SKILL.md",
-                "body": (folder / "SKILL.md").read_text(encoding="utf-8")}
+    def skills(self, name: str = "ancalimon-orchestra"):
+        directory = ROOT / "Skills"
+        sources = {p.parent.name: p for p in directory.glob("*/SKILL.md")
+                   if p.resolve().is_relative_to(directory.resolve())}
+        if name not in sources:
+            raise HTTPException(404)
+        path = sources[name]
+        installed = Path(os.getenv("CODEX_HOME") or Path.home() / ".codex") / "skills" / name
+        return {"linked": installed.resolve() == path.parent.resolve(),
+                "names": sorted(sources), "source": path.relative_to(ROOT).as_posix(),
+                "body": path.read_text(encoding="utf-8")}
 
     def refresh_live_telemetry(self):
         with sqlite3.connect(self.STATE / "fleet.db", timeout=5) as connection:
@@ -109,7 +117,7 @@ class Lab:
                     except (OSError, sqlite3.Error):
                         self.telemetry_unavailable = ["unavailable"]
                     self.telemetry_refreshed = time.monotonic()
-        return {**telemetry.summary(self.db, focus=focus, project=project, agent_filter=agent, page=page, size=size), "refresh_unavailable": len(self.telemetry_unavailable)}
+        return {"brain_available": brain_view.CLI.is_file(), **telemetry.summary(self.db, focus=focus, project=project, agent_filter=agent, page=page, size=size), "refresh_unavailable": len(self.telemetry_unavailable)}
 
 
 def create_app(state=ROOT / ".runtime", host="127.0.0.1:8741"):

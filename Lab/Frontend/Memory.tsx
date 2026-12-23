@@ -55,27 +55,12 @@ export function MemoryCard({
       </div>
       {saved && (
         <>
-          <div className="evidence">
-            {item.rows?.map((r, i) => (
-              <div key={i}>
-                <strong>{r.role}</strong>
-                <div>{r.text}</div>
-                <small>
-                  {r.file
-                    ? r.file + " · " + r.revision?.slice(0, 9)
-                    : item.confirmed
-                      ? "Kullanıcı onayı"
-                      : "Plan ve son inceleme"}
-                </small>
-              </div>
-            ))}
-          </div>
           <details>
             <summary>
               <FileCheck2 />
-              Kaydedilen not ve makbuz
+              Kayıt ve makbuz bilgileri
             </summary>
-            <pre>{item.text}</pre>
+
             <dl>
               {[
                 ["Kayıt zamanı", new Date(item.saved).toLocaleString("tr-TR")],

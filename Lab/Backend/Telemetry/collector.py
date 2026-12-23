@@ -104,6 +104,9 @@ def observe(s, event):
         s.setdefault("start", ms)
         return
     if kind == "turn_context":
+        if ms < s.get("started", 0) or (s.get("turn") and uid(p.get("turn_id")) != s["turn"]):
+            return
+        s["context_at"] = ms
         s["current"] = [
             model(p.get("model")),
             p.get("effort") if p.get("effort") in EFFORTS else None,
@@ -119,6 +122,10 @@ def observe(s, event):
         "task_failed",
     ) and ms >= s.get("last", 0):
         if typ == "task_started" and ms > s.get("last", 0):
+            s["started"] = ms
+            s["turn"] = uid(p.get("turn_id"))
+            if s.get("context_at", -1) < ms or s["turn"]:
+                s.pop("current", None)
             for k in ("tests", "decision", "outcome", "failure", "changed"):
                 s.pop(k, None)
         item = [ms, typ]
@@ -188,26 +195,31 @@ def candidates(directory, ids):
 
 
 def runtime(thread, directory=None):
-    """Check a fresh Fleet process after exit. Store no rollout bodies."""
-    directory = directory or home()
-    if uid(thread):
-        for path in candidates(directory, [uid(thread)]):
-            try:
-                if not path.resolve().is_relative_to(directory.resolve()) or header(
-                    path
-                )[0] != uid(thread):
-                    continue
-                pair = None
-                with path.open("rb") as f:
-                    for line in f:
-                        if b'"turn_context"' in line:
-                            event = obj(json.loads(line))
-                            if event.get("type") == "turn_context":
-                                p = obj(event.get("payload"))
-                                pair = (model(p.get("model")), p.get("effort"))
-                return pair
-            except (ValueError, OSError, RecursionError):
-                continue
+    """Use the same rollout selection and turn rules as the collector."""
+    db = sqlite3.connect(":memory:")
+    try:
+        sync(db, directory or home(), thread, None)
+        state = json.loads(db.execute("SELECT data FROM orchestra_sessions WHERE id=?",
+                                      (uid(thread),)).fetchone()[0])
+        if state.get("current"):
+            return tuple(state["current"])
+    except (ValueError, OSError, RecursionError):
+        return None
+    finally:
+        db.close()
+
+
+def continuation(paths):
+    # Multiple copies are unambiguous only if one extends all the others.
+    longest = max(paths, key=lambda path: (path.stat().st_size, str(path)))
+    for path in paths:
+        if path == longest:
+            continue
+        with path.open("rb") as before, longest.open("rb") as after:
+            while chunk := before.read(65536):
+                if after.read(len(chunk)) != chunk:
+                    raise ValueError("Conflicting rollouts for UUID")
+    return longest
 
 
 def sync(db, directory, root, project, children=(), discover=False):
@@ -232,7 +244,7 @@ def sync(db, directory, root, project, children=(), discover=False):
     for i, state in previous.items():
         links.setdefault(i, state["parent"])
     project = project or previous.get(root, {}).get("project", "Lab")
-    found = {}
+    found, copies = {}, {}
     paths = (
         directory.glob("*/*/*/rollout-*.jsonl")
         if discover
@@ -252,6 +264,7 @@ def sync(db, directory, root, project, children=(), discover=False):
                 continue
             sid, parent = header(path)
             if sid == ident:
+                copies.setdefault(sid, []).append(path)
                 found[sid] = (path, parent)
         except (ValueError, OSError, RecursionError):
             continue
@@ -269,12 +282,19 @@ def sync(db, directory, root, project, children=(), discover=False):
     changes = []
     for i, parent in links.items():
         if i not in found:
-            continue
+            raise ValueError("Registered session unavailable")
         path, actual = found[i]
+        if len(copies[i]) > 1:
+            path = continuation(copies[i])
         if i != root and actual and actual not in links:
             raise ValueError("Unrelated thread")
         old = previous.get(i, {})
-        pos = old.get("offset", 0)
+        stat = path.stat()
+        fingerprint = [stat.st_ino, stat.st_size, stat.st_mtime_ns]
+        if (old.get("fingerprint") == fingerprint and old.get("project") == project
+                and old.get("parent") == (actual or parent)):
+            continue
+        pos = old.get("offset", 0) if old.get("format") == 2 else 0
         with path.open("rb") as f:
             if pos and f.seek(0, 2) >= pos:
                 f.seek(max(0, pos - 128))
@@ -286,10 +306,10 @@ def sync(db, directory, root, project, children=(), discover=False):
                 pos = 0
             s = json.loads(json.dumps(old)) if pos else {}
             if not pos:
-                for k in ("role", "brief", "delegation", "selection", "parallel", "depends", "ownership", "orchestra"):
+                for k in (*REPORT, "orchestra"):
                     if k in old:
                         s[k] = old[k]
-            s.update(parent=(actual or parent) if i != root else actual, project=project,
+            s.update(format=2, fingerprint=fingerprint, parent=(actual or parent) if i != root else actual, project=project,
                      parent_source="session_meta" if actual else "conductor" if parent else None)
             f.seek(pos)
             for line in f:
@@ -304,6 +324,10 @@ def sync(db, directory, root, project, children=(), discover=False):
             s.update(
                 offset=pos, anchor=hashlib.sha256(f.read(min(128, pos))).hexdigest()
             )
+            if not pos and old and s.get("last") == old.get("last"):
+                for k in REPORT:
+                    if k in old:
+                        s[k] = old[k]
             if s != old:
                 changes.append(
                     (i, root, json.dumps(s), json.dumps(old) if old else None)
@@ -381,7 +405,9 @@ def summary(db, now=None, focus=None, *, page=None, size=100, project=None,
             q = s.get("quota", {})
             if q.get("at", 0) > newest.get("at", 0):
                 newest = q
-            pairs = s.get("pairs") or [s.get("current", [None, None])]
+            pairs = list(s.get("pairs", []))
+            if "current" in s or not pairs:
+                pairs.append(s.get("current", [None, None]))
             m, effort = [p[0] if len(set(p)) == 1 else None for p in zip(*pairs)]
             a = agent(
                 dict(
