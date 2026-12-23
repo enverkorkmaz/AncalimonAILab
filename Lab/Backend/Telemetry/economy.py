@@ -61,7 +61,12 @@ def consume(a, s, event, thread):
         return
     meta = dict(at=ms, model=model, effort=effort, turn=len(turns))
     if kind == "compacted" or (kind == "event_msg" and typ == "context_compacted"):
-        a.setdefault("compact", {}).setdefault(str(len(a.get("calls", []))), meta)
+        marks = a.setdefault("compact", {})
+        position = len(a.get("calls", []))
+        previous = a.get("last_compaction")
+        if not previous or previous == [kind, position] or previous[1] != position:
+            marks.setdefault(str(ms), meta)
+        a["last_compaction"] = [kind, position]
     if kind == "response_item":
         key = digest(p.get("call_id") or p.get("id") or ms)
         tools = a.setdefault("tools", {})
@@ -94,28 +99,30 @@ def consume(a, s, event, thread):
         return
     values = c.usage(last)
     total = c.usage(absolute)["total"]
-    if not any(v is not None for v in values.values()):
+    if all(values[k] is None for k in c.FIELDS):
         return
     # Modern rollouts emit both representations. Bind both aliases even on replay.
     keys = []
     if p.get("response_id"):
         keys.append(digest(p["response_id"]))
-    if total is not None:
-        keys.append("t" + str(total))
+    if total is not None and (kind == "event_msg" or not keys):
+        keys.append(kind + str(total))
     if not keys:
         keys.append(digest(ms, values))
-    # Pair adjacent mirror events even when one producer omits the absolute counter.
-    signature = digest(values, len(turns))
+    # Compaction can advance thread_token_usage without advancing total_token_usage.
+    # Never compare absolute values across producers. Pair their adjacent per-call
+    # records instead, including after resume with an inherited absolute baseline.
+    signature = digest({k: values[k] for k in c.FIELDS}, len(turns))
     previous = a.pop("mirror", None)
-    if previous and previous[0] != kind and previous[1] == signature and (
-            total is None or previous[2] is None):
-        keys.append(previous[3])
-    else:
-        a["mirror"] = [kind, signature, total, keys[0]]
+    if previous and previous[0] != kind and previous[1] == signature:
+        keys.append(previous[2])
+    elif kind == "token_usage_record" or not any(k in a.get("seen", {}) for k in keys):
+        a["mirror"] = [kind, signature, keys[0]]
     seen = a.setdefault("seen", {})
     existing = next((seen[k] for k in keys if k in seen), None)
     calls = a.setdefault("calls", [])
-    seen.update(dict.fromkeys(keys, existing if existing is not None else len(calls)))
+    for key in keys:
+        seen.setdefault(key, existing if existing is not None else len(calls))
     if existing is not None:
         return
     inp, cached = values["input"], values["cached"]
@@ -123,18 +130,22 @@ def consume(a, s, event, thread):
     calls.append(dict(meta, **values, n=len(calls) + 1))
 
 
-def totals(calls):
+def totals(calls, *, series=True):
     result = {}
     for field in (*c.FIELDS, "uncached"):
         values = [p[field] for p in calls]
         result[field] = sum(values) if values and None not in values else None
+    result["count"] = len(calls) or None
+    result["hit"] = (result["cached"] / result["input"] if result["input"]
+                     and result["cached"] is not None and result["cached"] <= result["input"] else None)
+    if not series:
+        return result
     inp = [p["input"] for p in calls]
     first, last = (inp[0], inp[-1]) if inp else (None, None)
-    return dict(result, count=len(calls) or None, first=first, last=last,
+    return dict(result, first=first, last=last,
                 peak=max(inp) if inp and None not in inp else None,
                 average=result["input"] / len(inp) if result["input"] is not None else None,
-                growth=last / first if first and last is not None else None,
-                hit=result["cached"] / result["input"] if result["input"] and result["cached"] is not None else None)
+                growth=last / first if first and last is not None else None)
 
 
 def efficiency(tools):
@@ -196,7 +207,7 @@ def report(db, root=None, turn=None, model=None, agent=None):
             return inside(p) and (not model or p["model"] == model)
         calls = [p for p in points if selected(p)]
         tools = [p for p in a.get("tools", {}).values() if selected(p)]
-        if (agent and agent != i) or ((model or window) and not calls and not tools and i != root):
+        if (agent and agent != i) or ((model or window) and not calls and not tools and (model or i != root)):
             continue
         role = s.get("role") or ("Conductor" if i == root else "Worker")
         for key, name in (("role", role), ("side", "Conductor" if i == root else "Worker")):
@@ -216,5 +227,5 @@ def report(db, root=None, turn=None, model=None, agent=None):
             compactions=[m["at"] for m in a.get("compact", {}).values() if inside(m)],
             absolute=s.get("usage"), malformed=s.get("malformed", 0), available=bool(a)))
     return dict(root=root, choices=choices, sessions=sessions, turns=turns, agents=agents, models=sorted(models),
-                stats=totals(all_calls), groups=[dict(kind=k,name=n,stats=totals(calls),tools=len(tools))
+                stats=totals(all_calls, series=False), groups=[dict(kind=k,name=n,stats=totals(calls, series=False),tools=len(tools))
                     for (k,n),(calls,tools) in groups.items()])

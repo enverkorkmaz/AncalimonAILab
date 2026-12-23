@@ -293,10 +293,10 @@ def sync(db, directory, root, project, children=(), discover=False):
         old = previous.get(i, {})
         stat = path.stat()
         fingerprint = [stat.st_ino, stat.st_size, stat.st_mtime_ns]
-        if (old.get("format") == 3 and old.get("fingerprint") == fingerprint and old.get("project") == project
+        if (old.get("format") == 4 and old.get("fingerprint") == fingerprint and old.get("project") == project
                 and old.get("parent") == (actual or parent)):
             continue
-        pos = old.get("offset", 0) if old.get("format") == 3 else 0
+        pos = old.get("offset", 0) if old.get("format") == 4 else 0
         with path.open("rb") as f:
             if pos and f.seek(0, 2) >= pos:
                 f.seek(max(0, pos - 128))
@@ -316,7 +316,7 @@ def sync(db, directory, root, project, children=(), discover=False):
                 for k in (*REPORT, "orchestra"):
                     if k in old:
                         s[k] = old[k]
-            s.update(format=3, fingerprint=fingerprint, parent=(actual or parent) if i != root else actual, project=project,
+            s.update(format=4, fingerprint=fingerprint, parent=(actual or parent) if i != root else actual, project=project,
                      parent_source="session_meta" if actual else "conductor" if parent else None)
             f.seek(pos)
             for line in f:

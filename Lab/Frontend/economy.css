@@ -133,3 +133,16 @@
     font-size: 15px;
   }
 }
+
+.eco-tree .eco-detail:has(.eco-parent) {
+  margin-left: 10px;
+  border-left: 2px solid var(--line);
+  padding-left: 16px;
+}
+.eco-parent {
+  display: block;
+  margin-left: 1.3em;
+  color: var(--mut);
+  font-weight: 400;
+  font-size: 12px;
+}

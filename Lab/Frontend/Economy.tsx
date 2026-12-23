@@ -159,6 +159,9 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
       <summary>
         {a.id === root ? "● " : "↳ "}
         {a.role} · {label(a.id)} · {status(a.status)} · {fmt(s.total)} token
+        {a.parent && (
+          <span className="eco-parent">Üst ajan · {label(a.parent)}</span>
+        )}
       </summary>
       <p>
         {a.id} {a.parent && " ← " + a.parent}
@@ -168,6 +171,16 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
         {a.end && a.start
           ? fmt((a.end - a.start) / 1000, 1) + " sn"
           : "Süre açık veya bilinmiyor"}
+      </p>
+      <p>
+        {Array.from(
+          new Set(
+            a.calls.map(
+              (p) => (p.model ?? "Bilinmiyor") + " / " + (p.effort ?? "—"),
+            ),
+          ),
+        ).join(" · ")}{" "}
+        · {fmt(s.count)} çağrı · {fmt(a.tools)} araç
       </p>
       <h3>Orchestra beyanları · oturum</h3>
       <dl>
@@ -193,7 +206,7 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
       </dl>
       <p>
         Hatalı turlarda ölçülen token · {fmt(a.failed)}. Tekrarların ayrı
-        tüketimi ve Git dışındaki dosya katkıları kendiliğinden doğrulanamaz.
+        tüketimi ayrıştırılamıyor. Dosya beyanları Git yazarlığını kanıtlamaz.
       </p>
       {full && (
         <p>
@@ -203,8 +216,8 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
       )}
       <h3>Araç çıktıları</h3>
       <p>
-        {fmt(e.outputs)} metin çıktısı · {fmt(e.chars)} karakter ·{" "}
-        {fmt(e.truncated)} kesilme işareti
+        {fmt(a.available ? e.outputs : null)} metin çıktısı · {fmt(e.chars)}{" "}
+        karakter · {fmt(e.truncated)} kesilme işareti
       </p>
       {e.largest.map((x, i) => (
         <div key={i}>
@@ -262,7 +275,10 @@ export function Economy({
   if (error)
     return (
       <p>
-        Analiz alınamadı. <a href="#/economy">Oturumlara dön</a>
+        Analiz alınamadı.{" "}
+        {location.port === "8742" &&
+          "Sunucuyu güncel sürümle yeniden başlatın."}{" "}
+        <a href="#/economy">Oturumlara dön</a>
       </p>
     );
   if (!data) return <p>Ölçümler okunuyor…</p>;
@@ -352,6 +368,9 @@ export function Economy({
           </section>
         ))}
       </div>
+      {data.agents.some((x) => x.status === "running") && (
+        <p role="status">Canlı oturum · ölçümler henüz kesinleşmedi.</p>
+      )}
       {data.agents.some(
         (x) =>
           !x.available ||
@@ -360,13 +379,14 @@ export function Economy({
       ) && (
         <p role="status">
           Eksik veya farklı sayaçlar var. Dağılım yalnız ölçülen çağrıları
-          kapsar.
+          kapsar. Devralınan toplam ve sıkıştırma çağrıları farklılık
+          yaratabilir.
         </p>
       )}
       {a && (
         <section>
           <div className="eco-line">
-            <h2>Girdi büyümesi</h2>
+            <h2>Çağrı profili</h2>
             <select
               aria-label="Grafik ajanı"
               value={a.id}
@@ -417,9 +437,11 @@ export function Economy({
           ilgili zaman aralığındaki olaylarını kapsar. Süreler ve beyanlar
           oturum düzeyindedir.
         </p>
-        {data.agents.map((x) => (
-          <Details key={x.id} root={data.root} a={x} full={!turn && !model} />
-        ))}
+        <div className="eco-tree">
+          {data.agents.map((x) => (
+            <Details key={x.id} root={data.root} a={x} full={!turn && !model} />
+          ))}
+        </div>
       </section>
     </div>
   );

@@ -76,7 +76,7 @@ class Economy(unittest.TestCase):
         self.append(self.root, record, usage(10, 11), record,
                     event("event_msg", 2, type="token_count", info=dict(
                         last_token_usage=dict(output_tokens=7), total_token_usage=dict(total_tokens=20))))
-        s = self.sync()["stats"]
+        s = self.sync()["agents"][0]["stats"]
         self.assertEqual((s["count"], s["output"]), (2, 8))
         for k in ["input", "total", "growth", "uncached", "hit"]:
             self.assertIsNone(s[k])
@@ -107,6 +107,33 @@ class Economy(unittest.TestCase):
             self.assertEqual(client.get(url+"?agent="+self.child).json()["stats"]["total"], 13)
             self.assertEqual(client.get(url+"?root=unknown").status_code, 404)
             self.assertEqual(client.post(url).status_code, 405)
+
+    def test_different_baselines_after_compaction(self):
+        points = []
+        for n in range(1, 4):
+            snapshot = usage(10, 100 + n*11, n)
+            record = event("token_usage_record", n, response_id=str(n),
+                           usage=snapshot["payload"]["info"]["last_token_usage"],
+                           thread_token_usage=dict(total_tokens=200 + n*11))
+            points.extend([record, snapshot, snapshot])
+        self.append(self.root, *points)
+        a = self.sync()["agents"][0]
+        self.assertEqual(a["stats"]["count"], 3)
+        self.assertEqual(a["absolute"]["total"], 133)
+        self.assertEqual(a["stats"]["total"], 33)
+
+    def test_read_ranges_and_output_limits(self):
+        self.append(self.root, event("session_meta", cwd=str(c.DB.parents[1])))
+        for n in range(2):
+            args = dict(cmd=f"Get-Content Tests/test_economy.py | Select-Object -Skip {n} -First 5")
+            self.append(self.root, event("response_item", type="function_call",
+                        name="exec_command", call_id=str(n), arguments=json.dumps(args)),
+                        event("response_item", type="function_call_output", call_id=str(n),
+                              output="Process exited with code 0\nOutput:\nprivate"))
+        a = self.sync()["agents"][0]
+        self.assertEqual(a["efficiency"]["reads"], [
+            dict(path="Tests/test_economy.py", count=2, overlaps=1)])
+        self.assertNotIn("private", "".join(self.db.iterdump()))
 
     def test_large(self):
         self.append(self.root, *(usage(10, i*11) for i in range(1, 10001)))
