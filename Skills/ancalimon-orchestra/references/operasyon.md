@@ -14,7 +14,7 @@ Yürütücünün arka plan süreç desteğini kullan. Her sürecin tanıtıcıs�
 - Çakışma ihtimalinde temiz ve test edilmiş SHA üzerinde her yazıcıya `git worktree add --detach <ayrı-yol> <sha>` ayır. Ayrık sahiplikte ortak ağacı ancak gerçekten ayrık dosyalarla kullan. Ajan yalnız kendi hedef kontrolünü çalıştırır. Conductor izlenmeyen dosyaları, diff --check, kapsamı ve tabanı doğrular. Yetkiliyse tek amaçlı commit'leri ayrı entegrasyon ağacında sırayla cherry-pick et. Her adımda ilgili kontroller, sonda bütün testler. Temiz ana dal aynı tabandaysa ff-only uygula. Başarısız ağacı koru.
 - Panel yalnız gözler. thread.started kimliğini hemen --child ile bağla. Süreç hareketini, son olayı ve çıkış kodunu izle. Sessizlik tek başına hata sayılmaz.
 - Önce kök nedeni ayır. Eksik bağlam veya brifingi tamamla. Bağımlılığı ve uygulama hatasını düzelt. Sandbox, izin veya kota engelinde durumu bildir. Yalnız muhakeme yetersizse daha güçlü adayı değerlendir. Kör tekrar, ücretli fallback ve sağlayıcı geçişi yok.
-- turn.failed, hata, eksik sonuç, bozuk akış, zaman aşımı veya sandbox hatasında kısmi farkları incele. Kör tekrar yok. Yalnız sahip olduğun hâlâ çalışan süreci durdur. Devam gerekiyorsa aynı dizinde `$followup | codex exec --skip-git-repo-check -s read-only -m gpt-6.2-sol -c model_reasoning_effort=medium --json resume <thread-uuid> -` kullan. --last paralel işte yanlış oturumu seçebilir. Örnek aynı Sol medium okuma işine aittir. Özgün model, efor ve sandbox değerlerini açıkça eşleştir ve devamda tekrar doğrula. Güvenli sandbox kanıtı yoksa araç çalıştırma, kısıtlı yeni süreç aç. Geçici panel oturumu sürdürülemez.
+- turn.failed, hata, eksik sonuç, bozuk akış, zaman aşımı veya sandbox hatasında kısmi farkları incele. Kör tekrar yok. Yalnız sahip olduğun hâlâ çalışan süreci durdur. Devam gerekiyorsa aynı dizinde `$followup | codex exec --skip-git-repo-check -s read-only -m gpt-6.2-sol -c model_reasoning_effort=medium -c 'service_tier="default"' --json resume <thread-uuid> -` kullan. --last paralel işte yanlış oturumu seçebilir. Örnek aynı Sol medium okuma işine aittir. Özgün model, efor ve sandbox değerlerini açıkça eşleştir ve devamda tekrar doğrula. Güvenli sandbox kanıtı yoksa araç çalıştırma, kısıtlı yeni süreç aç. Geçici panel oturumu sürdürülemez.
 
 ## Windows sandbox hatası
 
@@ -34,3 +34,11 @@ py -3.12 D:/codex/GitHub/AncalimonAILab/Skills/ancalimon-orchestra/scripts/check
 ~~~
 - Başarıda dönen SHA, dosyalar, geçen testler, açık iş ve sonraki güvenli adımı devir notuna kaydet. Sonraki adım için tabanı yenile. Ara commit nihai kabul değildir. Uzak yayın ayrı yetki gerektirir.
 - Yardımcı yalnız yeni ve değiştirilmiş normal dosyaları alır. HEAD değişirse, indeks doluysa veya kapsam uyuşmazsa dur. Ekleme sonrası hata indekste değişiklik bırakabilir. git diff --cached ile incele, otomatik reset yapma. Kota kesilirse önce git status ve git log ile son kaydı doğrula.
+
+## Bağlam ekonomisi v2
+
+Dizin ve sembol keşfinden sonra yalnız gereken bölümleri oku. Değişmeyeni tekrar yükleme. Bağımsız salt okumaları birleştir. JSON ve test günlüklerini yerelde ayrıştır, başarı özeti veya ilgili hatayı al. Ham çıktıyı özel yerelde bırak. Sık polling yapma.
+
+Teslimde STATUS (completed / partial / blocked), RESULT, CHANGED FILES, VERIFICATION (komut ve sonuç), RISKS ve INTEGRATION alanlarından gerekenleri kullan. Önce fark ve kanıta bak, kritik riskte derinleş. Tasarruf için kontrol atlama.
+
+Tekrarlanan okumalar, uzun hata ayıklama, yeni bağımsız paket veya worker kaybında da kalan işleri yeniden bölmeyi değerlendir. Checkpoint bağlamı küçültmez. Daralmadan SHA, sahipler, sözleşme, kanıt, açık iş ve sonraki adımı kaydet. Gerekirse yeni oturumda bu özeti güncel durumla doğrula. Resume geçmişi sürdürebilir.

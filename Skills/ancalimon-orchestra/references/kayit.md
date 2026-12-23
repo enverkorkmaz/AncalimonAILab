@@ -13,4 +13,28 @@ py -3.12 $meter --detail
 
 Bağımsız UUID'yi yalnız bir köke bağla. Standart Codex oturumu için --session UUID --project Kod yeterli. --discover tüm oturum başlıklarına bakar, yalnız kapsam açıkça izinliyse kullan. Otomatik yenileme yalnız kayıtlı kimliklerle çalışır. --history kayıtlı geçmişi okur. Karma modeli tek modele yazma.
 
-Lab için izinliyse `py -3.12 D:/codex/AncalimonAILab/Brain/beyin.py note-read knowledge/concepts/ancalimon-ai-lab.md`. Gerekirse yalnız ilgili context sorgusu. Kalıcı sonuçta gerçek kaynak, commit ve test kanıtıyla note-read → note-edit (mevcut hash ile) veya note-create. Geri oku. session-writes --harness codex ile doğrulanan köprü kimliğini receipt --harness codex --session ... --event-id ... --summary ... --ref ... için kullan, evidence durumunu denetle. Köprü eksikse bildir. Ham sayaç, log, kişisel bilgi ve geçici sorunları hafızaya kopyalama. Otomatik AI incelemesi açma.
+## Paket kanıtı
+
+Büyük iş başında ve dağılım değişince kökte tutulan paketleri gerekçeleriyle, her çocukta devredilen paketi ve seçimi işaretle. Aynı alan güncellenirken önceki paketleri özette koru (alan başına 180 karakter). Sığmayanları teslimde listele. Örnekler aynı planın parçalarıdır.
+
+~~~powershell
+py -3.12 $meter --ownership "schema integration" --delegation "schema critical_decision, integration integration_owner" --parallel "api ui separate files" --depends "api ui after schema"
+py -3.12 $meter --child $thread --mark $thread --role Backend --ownership "api" --delegation "independent_package" --selection "sol medium routine" --depends "schema" --parallel "ui stable contract"
+~~~
+
+Seçim etiketi beyan, gerçek model ve efor kanıtı turn_context. Başlangıç, aşama veya hata ve kapanışta gerektiği kadar ölç. Eksik telemetride güvenli işe devam et, paket özetini teslimde ver. Runtime doğrulanmadan worker sonucunu kabul etme. Kota hesap genelidir. Eski ölçümden veya ham tokendan kota ve maliyet çıkarma.
+
+## Brain
+
+Lab için izinliyse PowerShell'de JSON'u yerelde tut.
+
+~~~powershell
+$note = py -3.12 D:/codex/AncalimonAILab/Brain/beyin.py note-read knowledge/concepts/ancalimon-ai-lab.md
+$view = 'Skills/ancalimon-orchestra/scripts/brain_view.py'
+$note | py -3.12 $view
+$note | py -3.12 $view --section 3
+~~~
+
+İlk görünüm kaynak, hash, başlık dizini ve uygunsa ilk bölümdür. İlk bölümün güncelliğini, aktif kısıtları ve son checkpoint'i AGENTS ve Git ile karşılaştır. Numarayı dizinden seç, ilgili karar ve kaynakları tam bölümden doğrula. Başlık dışı içerik, eksik veya çelişkili kararda --full ile yerelde incele. Hata halinde filtreyi boş karar sayma. Başka kurulumda AVENOX_BEYIN_CLI kullan.
+
+Kalıcı sonuçta gerçek kaynak, commit ve test kanıtıyla note-read → note-edit (mevcut hash ile) veya note-create. Geri oku. session-writes --harness codex ile doğrulanan köprü kimliğini receipt --harness codex --session ... --event-id ... --summary ... --ref ... için kullan, evidence durumunu denetle. Köprü eksikse bildir. Ham sayaç, log, kişisel bilgi ve geçici sorunları hafızaya kopyalama. Otomatik AI incelemesi açma.

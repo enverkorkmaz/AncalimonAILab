@@ -4,9 +4,9 @@
 
 Hangi ajanlar aynı anda çalıştı? Bir görevi hangi model ve muhakeme düzeyiyle tamamladılar? Girdinin ne kadarı önbellekten geldi? Ancalimon AI Lab, kaydettiğiniz Codex oturumlarından bu soruların yanıtlarını toplar. Bir çalışmanın zaman çizelgesini, tüketimini ve varsa test ve kabul kayıtlarını birlikte inceleyebilirsiniz.
 
-Görevleri **Codex** uygulamasından başlatırsınız. **Orchestra v1.1** gerektiğinde iş bölümünü yönetir. Paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda Lab kayıtlı oturumların ölçümlerini günceller. Gözlem için ek model çağrısı yapılmaz.
+Görevleri **Codex** uygulamasından başlatırsınız. **Orchestra v1.2** gerektiğinde iş bölümünü yönetir. Paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda Lab kayıtlı oturumların ölçümlerini günceller. Gözlem için ek model çağrısı yapılmaz.
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Orchestra v1.1](Skills/ancalimon-orchestra/SKILL.md) · [Yol haritası](Docs/ROADMAP.md)
+[Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Orchestra v1.2](Skills/ancalimon-orchestra/SKILL.md) · [Yol haritası](Docs/ROADMAP.md)
 
 ## Hızlı başlangıç
 
@@ -64,9 +64,9 @@ Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz
 - **Eksik veri** çizgiyle gösterilir. Sürecin tamamlanması, testlerin geçmesi ve görevin kabul edilmesi ayrı sonuçlardır.
 - **Kota** erişilebildiğinde beş saatlik ve haftalık hesap pencerelerinden gelir. Ham token payından bir ajanın kota maliyeti çıkarılamaz.
 
-## Orchestra v1.1 ile çalışma
+## Orchestra v1.2 ile çalışma
 
-[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Bağımsız bir iş için gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
+[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Büyük işlerde derin araştırmadan önce sahipleri ayırır, rutin paketleri devretmeyi önce değerlendirir ve tuttuğu paketlerin gerekçesini kaydeder. [Kontrollü deney planı](Docs/Orchestra/Mikro-AB.md) ayrı onay bekler. Gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
 
 Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
 
