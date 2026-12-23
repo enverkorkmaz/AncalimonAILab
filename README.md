@@ -66,9 +66,24 @@ Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz
 
 ## Orchestra v1.2 ile çalışma
 
-[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Büyük işlerde derin araştırmadan önce sahipleri ayırır, rutin paketleri devretmeyi önce değerlendirir ve tuttuğu paketlerin gerekçesini kaydeder. [Kontrollü deney planı](Docs/Orchestra/Mikro-AB.md) ayrı onay bekler. Gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
+[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Büyük işlerde derin araştırmadan önce sahipleri ayırır, rutin paketleri devretmeyi önce değerlendirir ve tuttuğu paketlerin gerekçesini kaydeder. Gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
 
 Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
+
+### İlk A/B deneyinde ne ölçüldü?
+
+24 Aralık 2026’da Orchestra v1.1 ve v1.2 aynı hesaplama, API, arayüz ve test görevini ayrı oturumlarda tamamladı. İki sürüm de 45 bağımsız kontrolden geçti ve kör kod incelemesinde 10/10 aldı.
+
+| Ölçüm | v1.1 | v1.2 |
+|---|---:|---:|
+| Teslim süresi | 344,2 sn | 309,7 sn |
+| Model çağrısı | 29 | 38 |
+| Toplam token | 807.901 | 999.000 |
+| Önbellek dışı girdi + çıktı | 34.552 | 30.761 |
+
+v1.2 bu görevi %10 daha hızlı tamamladı ve toplamda %23,7 daha fazla token kullandı. İki sürüm de görevi tek başına yürüttü. Bu sonuç büyük işlerde delegasyonun etkisini veya abonelik maliyetini göstermiyor.
+
+[Deney sonuçları ve sınırlamalar](Docs/Orchestra/Mikro-AB-Sonuclar.md) · [Ortak görev ve ölçüm yöntemi](Docs/Orchestra/Mikro-AB.md)
 
 ## Veriler nerede tutulur?
 
