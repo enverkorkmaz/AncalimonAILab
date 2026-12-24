@@ -1,0 +1,4 @@
+[submodule "Projects/TheCityInside"]
+	path = Projects/TheCityInside
+	url = https://github.com/enverkorkmaz/TheCityInside.git
+	branch = main

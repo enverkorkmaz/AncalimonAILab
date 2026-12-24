@@ -8,6 +8,12 @@ Görevleri **Codex** uygulamasından başlatırsınız. **Orchestra v1.2.1** ger
 
 [Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Orchestra v1.2.1](Skills/ancalimon-orchestra/SKILL.md) · [Yol haritası](Docs/ROADMAP.md)
 
+## Projeler
+
+[![The City Inside: çalışan programların bina olduğu gece İstanbul'u](https://raw.githubusercontent.com/enverkorkmaz/TheCityInside/main/docs/city.jpg)](https://github.com/enverkorkmaz/TheCityInside)
+
+**[The City Inside](https://github.com/enverkorkmaz/TheCityInside)**, bilgisayarında çalışan programları yağmurlu, minyatür bir İstanbul'da binalara dönüştürür. Kodu kendi deposundadır, burada [Projects](Projects) altında alt modül olarak durur. Lab ile birlikte indirmek için `git submodule update --init` komutunu çalıştırın.
+
 ## Hızlı başlangıç
 
 Windows ve PowerShell için Git, Python 3.12, Node.js ve npm gerekir. Gerçek oturumları izlemek için aynı kullanıcı hesabında yerel Codex kayıtları bulunmalıdır. Brain ve Orchestra isteğe bağlıdır.
