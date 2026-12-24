@@ -1,13 +1,10 @@
 import json
 import sqlite3
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
-from Lab.Backend.Fleet import integration
 from Lab.Backend.Telemetry import collector as t
 
 SOL = "gpt-6.2-sol"
@@ -240,48 +237,3 @@ class Telemetry(unittest.TestCase):
         self.assertNotIn("private", str(data))
         self.assertEqual(t.compact(data)["known_tokens"], {SOL: 5})
         self.assertEqual(len(data["runs"][0]["agents"]), 1)
-
-
-class Isolation(unittest.IsolatedAsyncioTestCase):
-    async def test_real_detached_diff_and_ownership(self):
-        # Windows loses empty GIT_CONFIG_VALUE_N on environ restoration in other tests.
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.dict("os.environ", GIT_CONFIG_COUNT="0"),
-        ):
-            root = Path(tmp).resolve()
-
-            def git(*args):
-                result = subprocess.run(
-                    ["git", *args], cwd=root, capture_output=True, check=False
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
-
-            git("init", "-b", "main")
-            git("config", "user.name", "Fixture")
-            git("config", "user.email", "fixture@example.invalid")
-            git("config", "commit.gpgsign", "false")
-            git("config", "core.autocrlf", "false")
-            (root / "server.py").write_bytes(b"pass\n")
-            git("add", "server.py")
-            git("commit", "-m", "base")
-            with patch.object(integration, "ROOT", root):
-                job = integration.Integration({"id": 1}, lambda *args: None)
-                job.test = AsyncMock()
-                await job.prepare(2)
-                lane = job.folder / "1"
-                (lane / "server.py").write_bytes(b"pass\npass\n")
-                self.assertEqual((job.folder / "2/server.py").read_bytes(), b"pass\n")
-                self.assertEqual((root / "server.py").read_bytes(), b"pass\n")
-                a = {"lane": "1", "role": "test"}
-                with self.assertRaises(RuntimeError):
-                    await job.collect(a, "main.tsx")
-                await job.collect(a, "server.py")
-                self.assertEqual((a["files"], a["added"], a["deleted"]), (1, 1, 0))
-
-    async def test_gate_failure(self):
-        job = integration.Integration({"id": 1}, lambda *args: None)
-        job._check = AsyncMock(side_effect=RuntimeError())
-        with self.assertRaises(RuntimeError):
-            await job.test(None, "Birleşik sürüm")
-        self.assertEqual(job.run["tests"], "failed")

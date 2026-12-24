@@ -2,6 +2,8 @@
 
 23 Aralık 2026 · Yerel dal `local/observatory-v11`. [Kurulum](../KULLANIM.md) · [Araştırma](Orchestra/Karsilastirma-v1.1.md) · [Güncel yol haritası](ROADMAP.md).
 
+> **24 Aralık 2026:** Aşağıda anlatılan çevrimdışı Fleet kodu ve testleri kaldırıldı. Son sürümü `19671c7` commit'indedir. SQLite kayıtları ve salt okunur geçmiş korunur.
+
 ## Başlangıç ve karar
 
 Uzak main da5b0fb, yerel main 3cdf7f750227954faf1baee73ea864948c3a29ef. Önceki durum özeti kodlamayı beklemede gösteriyordu. Yerelde altı değiştirilmiş ve üç izlenmeyen kaynak bulundu. Ayrı dalda 6dfd759 ile aynen kaydedildi. Başlangıçta 55 Python testi geçti. FullDiff, bir eksik argüman ve iki HistoryNotice hatası derlemeyi engelledi. Mevcut dist ile geçen Edge testi yeni kaynağı doğrulamıyordu.

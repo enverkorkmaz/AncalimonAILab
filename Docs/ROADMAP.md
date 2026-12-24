@@ -16,5 +16,5 @@ Güncel ürün kararı gözlem ve ölçüm. [Teslim kaydı](Gozlem-v1.1.md) ve [
 
 1. Büyük geçmişte tam listeyi taşımanın maliyetini ölçün. Gerektiğinde arayüzü mevcut API sayfalamasına bağlayın.
 2. Çelişkili rollout kopyalarını kullanıcı incelemesine açın. Sessiz seçim yapmayın.
-3. Eski Fleet bağımlılıklarını kaldırmadan önce beş dosyalık tarihsel kimlikleri ve Brain kanıtlarını ayrı bir okuyucuyla doğrulayın.
+3. Eski Fleet yürütücüsü 24 Aralık 2026'da kaldırıldı. Tarihsel görev, makbuz ve telemetri çıktıları kaldırma öncesiyle aynı doğrulandı. Kaynak için `19671c7` commit'ine bakın.
 4. Açık onayla aynı commit ve kabul şartlarında sınırlı, eşlenmiş model denemeleri yapın. Sonuca göre rol tablosunu güncelleyin.

@@ -42,7 +42,7 @@ LAB-306–307 hedef, LAB-308–310 kapasiteye bağlı kalır. Bu planda yeni gö
 
 1. Mevcut HTTP alanlarını, hata kodlarını, X-Fleet ve yerel kaynak denetimlerini örneklerle sabitle. Özellikle mode verilmeden yapılan eski Fleet çağrısı, hazır plan, Direct ve Orchestra ayrı vakalardır.
 2. Uygulama oluşturmayı ve açılış/kapanış işlemlerini ayır. Bağlantı, süreç kayıtları ve yayın kuyruğunu uygulama örneğine bağla. Testte geçici veritabanı ve sahte yürütücü verilebilsin.
-3. Görev, olay ve yayın işlemlerini depolama katmanına al. API yalnız istek doğrulama ve yanıt dönüşümünü, Fleet süreç başlatma, durdurma, kuyruk ve worktree sahipliğini yönetsin. Mevcut [başlatıcı](../Lab/Backend/launcher.py) ve [Git denetleyicisi](../Lab/Backend/Fleet/integration.py) tekrar kullanılmalı.
+3. Görev, olay ve yayın işlemlerini depolama katmanına al. API yalnız istek doğrulama ve yanıt dönüşümünü, Fleet süreç başlatma, durdurma, kuyruk ve worktree sahipliğini yönetsin. Mevcut [başlatıcı](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Backend/launcher.py) ve [Git denetleyicisi](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Backend/Fleet/integration.py) tekrar kullanılmalı.
 4. SSE görüntüsünü oluşturma işini kalıcı kayıt yazımından ayır. Açılışta kurtarma için tek çağrı noktası bırak. Bu aşamada mevcut durum anlamlarını değiştirme.
 
 **Kabul** — Sunucuyu içe aktarmak dosya oluşturmaz, kayıt değiştirmez ve süreç başlatmaz. İki test uygulaması birbirinin işlerini görmez. Eski istemci, `server.py`, `telemetry.py`, `Baslat.cmd` ve skill keşfi çalışır. Yetkisiz istekler reddedilir. Gezinmede tek SSE korunur. Kapanışta sahip olunan işler ve bağlantılar kontrollü kapanır.
@@ -80,7 +80,7 @@ LAB-306–307 hedef, LAB-308–310 kapasiteye bağlı kalır. Bu planda yeni gö
 
 ## 6. LAB-304 · Brain erişimi ve doğrulanmış yayın
 
-**Bulgu.** [Launcher](../Lab/Backend/launcher.py) okuma tercihini isteme ekliyor. [Brain köprüsü](../Lab/Backend/Brain/memory.py) oturum, SHA ve receipt denetimleri yapıyor. Kullanıcı özeti yolu sahte köprüyle sınandı. Eski Fleet katkı incelemesi Git farkının ilk 4.800 karakterini kayıtlı olayla karşılaştırıyor. 16.000 karakterlik otomatik inceleme sınırı ayrı bir koruma.
+**Bulgu.** [Launcher](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Backend/launcher.py) okuma tercihini isteme ekliyor. [Brain köprüsü](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Backend/Brain/memory.py) oturum, SHA ve receipt denetimleri yapıyor. Kullanıcı özeti yolu sahte köprüyle sınandı. Eski Fleet katkı incelemesi Git farkının ilk 4.800 karakterini kayıtlı olayla karşılaştırıyor. 16.000 karakterlik otomatik inceleme sınırı ayrı bir koruma.
 
 1. Okuma tercihi, otomatik context sağlayıcıları, kullanıcı onayı ve köprü yazma yetkisini ayrı incele. Windows’ta izinli ve kapalı senaryoları yalnız sentetik bir işaret içeren test kasasında dene. Teknik engel kanıtlanmazsa UI’da bunun bir ajan talimatı olduğunu açıkça belirt.
 2. Gerçek Brain CLI için geçici kasa, ayrı durum dizini ve test oturumunu doğrula. Hedefin özel kasaya veya onun dizin bağlantılarına çözümlenmesi halinde testi yazmadan durdur. Test kurulumu eksikse sahte köprü sonucu tek başına kabul sağlamaz.
@@ -92,7 +92,7 @@ LAB-306–307 hedef, LAB-308–310 kapasiteye bağlı kalır. Bu planda yeni gö
 
 ## 7. LAB-305 · Kalıcı geçmiş ve tüketim
 
-**Bulgu.** [Sunucu](../server.py) olayları görev JSON’una yazmadan önce 500’le sınırlıyor. [Telemetry sorgusu](../Lab/Backend/Telemetry/collector.py) son 100 Fleet kaydını seçtikten sonra filtreliyor. [Git entegrasyonu](../Lab/Backend/Fleet/integration.py) önizlemeye 4.800 karakter gönderiyor. Bu sınırlar farklı amaçlara hizmet ediyor.
+**Bulgu.** [Sunucu](../server.py) olayları görev JSON’una yazmadan önce 500’le sınırlıyor. [Telemetry sorgusu](../Lab/Backend/Telemetry/collector.py) son 100 Fleet kaydını seçtikten sonra filtreliyor. [Git entegrasyonu](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Backend/Fleet/integration.py) önizlemeye 4.800 karakter gönderiyor. Bu sınırlar farklı amaçlara hizmet ediyor.
 
 | Alan | Uygulama önerisi | Sınır testi ve beklenen sonuç |
 |---|---|---|
@@ -106,7 +106,7 @@ LAB-306–307 hedef, LAB-308–310 kapasiteye bağlı kalır. Bu planda yeni gö
 
 1. Eski JSON içindeki mevcut olayları sıra bilgisiyle okuyacak uyumluluk katmanını hazırla. Taşıma tekrarlandığında aynı olay çoğalmasın. Daha önce atılmış olayları geri kazanılmış gibi gösterme. Eski kaydın tamlığı kanıtlanamıyorsa bunu belirt.
 2. Yeni olayları kalıcı yazmaya geçir. Canlı görüntü, geçmiş ve tekrar oynatmanın aynı sıra numaralarını kullanmasını sağla. İstemci sayfaları gezerken eklenen olaylar için sabit bir üst sınır kullan. Yeni kayıtlar yenilemeyle görünür.
-3. Mevcut parametresiz istemcileri koru. [Fleet](../Lab/Frontend/Fleet.tsx), [ana kabuk](../Lab/Frontend/main.tsx), [Telemetry](../Lab/Frontend/Telemetry.tsx) ve [Orchestra](../Lab/Frontend/Workspaces.tsx) tüketicilerini aşamalı geçir. Kullanıcıya tüm geçmiş toplamıyla filtrelenmiş sayfa toplamını ayırt ettir.
+3. Mevcut parametresiz istemcileri koru. [Fleet](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Lab/Frontend/Fleet.tsx), [ana kabuk](../Lab/Frontend/main.tsx), [Telemetry](../Lab/Frontend/Telemetry.tsx) ve [Orchestra](../Lab/Frontend/Workspaces.tsx) tüketicilerini aşamalı geçir. Kullanıcıya tüm geçmiş toplamıyla filtrelenmiş sayfa toplamını ayırt ettir.
 4. Tam diff isteği yalnız kayıtlı görev ve ajan kimliğinden çözülsün. İstemciden serbest Git referansı veya dosya yolu alma. Gizli bilgi maskelemesini koru. Özel içeriği SSE’ye, Telemetry’ye veya rapora taşımadan yerel erişimi doğrula.
 5. Sentetik yükte veritabanı büyümesi, yazma süresi, sayfa gecikmesi ve SSE boyutunu başlangıçla karşılaştır. Kullanıcı kararı olmadan eski kayıtları otomatik silme.
 
@@ -129,10 +129,10 @@ Her doğrulanmış aşama için ayrı yerel checkpoint, değişen dosyalar ve te
 
 | Kontrol | Mevcut dayanak | Yeni kanıt |
 |---|---|---|
-| LAB-301 | [Routing](../Tests/test_routing.py), [launcher](../Tests/test_launcher.py) | İçe aktarma, iki uygulama örneği, eski API ve tek SSE |
-| LAB-302 | [Fleet](../Tests/test_fleet.py), [Git](../Tests/test_integration.py) | Kesinti matrisi, gerçek Windows alt süreci ve geçici Git deposu |
+| LAB-301 | [Routing](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_routing.py), [launcher](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_launcher.py) | İçe aktarma, iki uygulama örneği, eski API ve tek SSE |
+| LAB-302 | [Fleet](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_fleet.py), [Git](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_integration.py) | Kesinti matrisi, gerçek Windows alt süreci ve geçici Git deposu |
 | LAB-303 | [Telemetry](../Tests/test_telemetry.py), [Orchestra](Orchestra/Telemetry.md) | Yanlış proje etiketi, UUID ilişkileri, model uyuşmazlığı, kontrollü CLI oturumu |
-| LAB-304 | [Yayın](../Tests/test_memory.py), [onay](../Tests/test_confirmation.py), [Explorer](../Tests/test_brain_view.py) | İzole gerçek kasa, kesinti ve makbuz tekrarı |
+| LAB-304 | [Yayın](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_memory.py), [onay](https://github.com/enverkorkmaz/AncalimonAILab/blob/19671c726515c61e542387023f4a4fdd27dbeb47/Tests/test_confirmation.py), [Explorer](../Tests/test_brain_view.py) | İzole gerçek kasa, kesinti ve makbuz tekrarı |
 | LAB-305 | [Edge smoke](../Tests/smoke.cjs), Fleet ve Telemetry testleri | Sınır tablosu, sayfalar arası toplam, tekrar oynatma, uzun diff ve eski kayıt uyumluluğu |
 
 Son kontrolde fiziksel ana kökte `npm run build`, `py -3.12 -m unittest discover`, `py -3.12 -m unittest discover -s Skills/ancalimon-orchestra/scripts` ve `node Tests/smoke.cjs` çalıştırılır. Windows’ta boşluk ve Türkçe karakter içeren yol, 390 ve 1440 piksel, açık ve koyu tema, doğrudan bağlantı, yenileme, durdurma ve desteklenen resume ayrıca kontrol edilir.
