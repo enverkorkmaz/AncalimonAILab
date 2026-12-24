@@ -4,7 +4,7 @@ from pathlib import Path
 
 from Lab.Backend.Fleet.integration import ALLOWED, ROOT, source_map, source_path
 
-WORKSPACES = {"lab": ROOT, "okx": ROOT / "Projects/OkxWaveLab"}
+WORKSPACES = {"lab": ROOT}
 SKILL = ROOT / "Skills/ancalimon-orchestra/SKILL.md"
 TEXT_LIMIT = 64_000
 

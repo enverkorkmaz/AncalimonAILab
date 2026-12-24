@@ -17,7 +17,7 @@ from Lab.Backend.Telemetry import collector as telemetry
 class Task(BaseModel):
     task: str = Field(min_length=3, max_length=launcher.TEXT_LIMIT)
     mode: Literal["fleet", "orchestra", "direct"] = "fleet"
-    workspace: Literal["lab", "okx"] = "lab"
+    workspace: Literal["lab"] = "lab"
     criteria: str = Field(default="", max_length=launcher.TEXT_LIMIT)
     brain_read: StrictBool = False
     save_summary: StrictBool = False
@@ -47,7 +47,7 @@ class LegacyFleet(FleetRuntime):
 
     def launcher_options(self):
         return dict(models=self.local_models(), files=sorted(ALLOWED),
-                    workspaces={"lab":"Ancalimon AI Lab", "okx":"OkxWaveLab"})
+                    workspaces={"lab":"Ancalimon AI Lab"})
 
     async def stop_agent(self, run_id: int, lane: str):
         root = next((r for r in self.runs if r["id"] == run_id), None)

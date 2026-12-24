@@ -59,7 +59,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         options = s.launcher_options()
         self.assertEqual(options["models"], MODELS)
         self.assertEqual(options["files"], sorted(runtime.ALLOWED))
-        self.assertEqual(set(options["workspaces"]), {"lab", "okx"})
+        self.assertEqual(set(options["workspaces"]), {"lab"})
         from Lab.Backend.api import create_app
         self.assertNotIn("/launcher", [route.path for route in create_app().routes])
 
@@ -80,7 +80,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         task = "ğ" * 63996 + "TAIL"
         proc = reply("found")
         self.cli.return_value = proc
-        root = await self.launch(task=task, workspace="okx", parallel=True, criteria="verify token=redacted")
+        root = await self.launch(task=task, parallel=True, criteria="verify token=redacted")
         self.assertEqual(root["status"], "done")
         self.assertTrue(root["verified"])
         self.assertFalse(root["auto_memory"])
@@ -93,12 +93,12 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("$ancalimon-orchestra", prompt)
         self.assertIn("read-only", self.cli.call_args.args)
         self.assertNotIn(task, self.cli.call_args.args)
-        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
+        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT)
         self.cli.return_value = reply("again", root["thread"])
         await s.resume_agent(root["id"], "fleet")
         await s.worker
         self.assertEqual(s.runs[0]["status"], "done")
-        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
+        self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT)
 
     async def test_orchestra_direct_answer(self):
         proc = reply("local answer")
@@ -122,7 +122,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
             self.cli.side_effect = [lead, child, review]
             self.runtime.side_effect = [(SOL, "medium"), observed, (SOL,"medium")]
             with patch.object(s, "dispatch", wraps=s.dispatch) as dispatch:
-                root = await self.launch("orchestra", workspace="okx", criteria="cite source")
+                root = await self.launch("orchestra", criteria="cite source")
                 dispatch.assert_awaited_once()
             self.assertEqual(root["status"], "done" if observed[0] == LUNA else "error")
             self.assertTrue(root["lanes"][0]["verified"])
@@ -135,7 +135,7 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
                 review.stdin.write.assert_not_called()
             self.assertIn(LUNA, self.cli.call_args_list[1].args)
             self.assertIn("read-only", self.cli.call_args.args)
-            self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT / "Projects/OkxWaveLab")
+            self.assertEqual(self.cli.call_args.kwargs["cwd"], runtime.ROOT)
             prompt = child.stdin.write.call_args.args[0].decode()
             self.assertIn("cite source", prompt)
             self.assertNotIn("$ancalimon-orchestra", prompt)
