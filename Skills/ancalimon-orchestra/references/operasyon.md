@@ -2,9 +2,18 @@
 
 CLI sürümünü, ChatGPT oturumunu ve yerel model kataloğunu kontrol et. CLI 0.179.0 gözleminde Astra 6.3 low–persistent, Sol 6.2 low–ultra, Luna 6 low–max. Katalog sırası low, medium, high, xhigh, max, ultra, persistent. Katalogda görünmek erişim garantisi vermez.
 
+## Windows kurulumu
+
+Lab'da tek kurulu kullanıcı dizinini (`%USERPROFILE%\.codex`) ve mevcut `elevated` sandbox'ı kullan. Ajan, inceleme veya deney için CODEX_HOME değiştirme. Eski deney profillerini etkinleştirme. Kimlik dosyalarını, kurulum işaretini veya sandbox sırlarını kopyalama ve bağlama. Bağımsızlık için ayrı oturum, çalışma dizini ve gerekli erişim sınırlarını kullan.
+
+İlk delegasyondan önce ve ortam değişince Conductor’ın normal kullanıcı oturumunda aşağıdaki ön kontrolü çalıştır. Mevcut dizin, ayar, kurulum ve hesap zamanlarını salt okunur denetler. Hata durumunda yeni süreç başlatma. Özel kurulumlar ve farklı CLI sürümleri ayrıca doğrulama gerektirebilir. Oturum içi geçersiz kılmalar, izin profili ve gerçek sandbox sınırları ayrıca kontrol edilir. İzinleri düşürme, ACL düzenleme, UAC otomasyonu veya otomatik kurulum yok. Yeni yönetici isteminde programı ve günlükteki `sandbox setup required` nedenini kontrol et. Normal `setup refresh` tek başına yeniden kurulum kanıtı değildir.
+
 PowerShell'de örnek salt okuma. $dir fiziksel kök veya ayrılmış worktree, $brief bağımsız ve sınırlı görevdir. Brifing içinde başka ajan açmayı, gizli bilgi okumayı, dış aktarımı ve hafıza yazmayı dışla.
 
 ~~~powershell
+$guard = Join-Path $HOME '.codex/skills/ancalimon-orchestra/scripts/check_windows_sandbox.py'
+py -3.12 -I $guard
+if ($LASTEXITCODE -ne 0) { throw 'Windows sandbox kurulumu doğrulanamadı' }
 $brief | codex exec --skip-git-repo-check --sandbox read-only -C $dir -m gpt-6.2-sol -c model_reasoning_effort=medium -c 'service_tier="default"' --color never --json -
 ~~~
 
