@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Windows equivalent of macOS `caffeinate -i` — keeps the machine awake while a fleet runs.
+    Windows equivalent of macOS `caffeinate -i` - keeps the machine awake while a fleet runs.
 
 .DESCRIPTION
     Idle sleep can interrupt a mid-flight `codex exec` lane: you get a few KB
@@ -9,22 +9,22 @@
 
     It sets ES_CONTINUOUS | ES_SYSTEM_REQUIRED via SetThreadExecutionState and keeps it for its
     own lifetime. Start it ONCE in the background before spawning lanes, rather than wrapping
-    each lane — the flag is thread-scoped, so a wrapper would release it as soon as the
+    each lane - the flag is thread-scoped, so a wrapper would release it as soon as the
     wrapped command exits.
 
     It does NOT prevent explicit sleep or lid-close sleep, keep the display on, and it does NOT change any persistent power setting.
-    When the process exits — timeout, Ctrl+C, or kill — Windows reverts to normal immediately.
+    When the process exits - timeout, Ctrl+C, or kill - Windows reverts to normal immediately.
 
 .PARAMETER Minutes
     How long to hold the sleep block. Default 60, maximum 480 (8 hours).
 
 .EXAMPLE
-    pwsh -NoProfile -File skills/codex-fleet/scripts/Invoke-KeepAwake.ps1 -Minutes 90 &
+    powershell -NoProfile -File Skills/ancalimon-orchestra/scripts/Invoke-KeepAwake.ps1 -Minutes 90 &
 
     Start from Git Bash before spawning a fleet. Prints the PID; kill it when the fleet is done.
 
 .EXAMPLE
-    Start-Process pwsh -ArgumentList '-NoProfile','-File','skills/codex-fleet/scripts/Invoke-KeepAwake.ps1','-Minutes','120' -WindowStyle Hidden
+    Start-Process powershell -ArgumentList '-NoProfile','-File','Skills/ancalimon-orchestra/scripts/Invoke-KeepAwake.ps1','-Minutes','120' -WindowStyle Hidden
 
     Same thing from a PowerShell prompt.
 
@@ -39,7 +39,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if (-not $IsWindows) { throw 'This helper requires Windows and PowerShell 7+.' }
+# $IsWindows does not exist in Windows PowerShell 5.1.
+if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'This helper requires Windows.' }
 
 Add-Type -Namespace CodexFleet -Name Power -MemberDefinition @'
 [DllImport("kernel32.dll", SetLastError = true)]
