@@ -70,13 +70,36 @@ Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz
 
 Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
 
+### Windows sandbox kurulumu
+
+Orchestra, ajan ve deney oturumlarında mevcut `CODEX_HOME` dizinini ve `elevated` sandbox kurulumunu kullanır. [Salt okunur ön kontrol](Skills/ancalimon-orchestra/scripts/check_windows_sandbox.py) kurulum kaydı ile Windows hesapları uyuşmazsa işlemi durdurur. [Windows kurulum rehberi](Skills/ancalimon-orchestra/references/operasyon.md#windows-kurulumu) bu kontrolün nasıl uygulanacağını açıklar.
+
+Deney öncesinde erişim kurallarını kaydedin. Her koldan diğer kolun dosyalarına ve oturum kayıtlarına erişimin engellendiğini doğrudan doğrulayın. Profil kapandığında geçici okuma engelleri kalabildiği için normal proje erişimini tekrar kontrol edin.
+
 ### Testleri tek çağrıda çalıştırma
 
 v1.2.1, testler sürerken yeni bir karar gerekmiyorsa aynı araç çağrısında sonucu beklemeyi önerir. [Doğrulama yardımcısı](Skills/ancalimon-orchestra/scripts/verify.py) her kontrolün çıkış kodunu ve başarı kanıtını ayrı değerlendirir. Atlanan testleri ve eksik sonuçları başarılı saymaz.
 
 Bağımlılıklar kuruluysa `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` ile derlemeyi, skill ve uygulama testlerini ve Edge kontrolünü tek komutta çalıştırabilirsiniz. [Test ve bekleme rehberi](Skills/ancalimon-orchestra/references/operasyon.md#test-ve-bekleme) ek kabul kontrollerini ve eksik sonuçların nasıl ele alınacağını açıklar.
 
-### Bekleme deneyi · v1.2 ve v1.2.1
+### Normal çalışma ve kontrollü hata · v1.2 ve v1.2.1
+
+24 Aralık 2026’da dört bağımsız, salt okunur Sol Medium oturumunda iki senaryo çalıştırdık. Normal koşuda önce v1.2, hata koşusunda önce v1.2.1 çalıştı. Her iki kol aynı Windows sandbox kurulumunu kullandı. Kurulum kaydı değişmedi.
+
+Her sürüm iki bağımsız test grubunu çalıştırdı. Yavaş gruba 14 saniye gecikme ve 240 satır ilerleme çıktısı ekledik. Normal koşuda iki sürüm de bağlı kontrol dahil **9/9 testi geçti**. Hata koşusunda ikisi de kasıtlı hatayı doğru bildirdi, bağımsız grubu tamamladı ve hatalı gruba bağlı kontrolü çalıştırmadı.
+
+| Senaryo | Sürüm | Süre | Model çağrısı | Ayrı bekleme | Toplam token | Önbellek dışı girdi + çıktı |
+|---|---|---:|---:|---:|---:|---:|
+| Normal | v1.2 | 26,43 sn | 2 | 0 | 40.186 | 9.215 |
+| Normal | v1.2.1 | 26,81 sn | 2 | 0 | 41.663 | 9.711 |
+| Kontrollü hata | v1.2 | 27,49 sn | 3 | 1 | 60.101 | 9.010 |
+| Kontrollü hata | v1.2.1 | 24,84 sn | 2 | 0 | 41.925 | 9.926 |
+
+İki senaryonun toplamında v1.2.1 bir bekleme çağrısını önledi. Toplam token **%16,7 azaldı** (100.287 → 83.588), önbellek dışı girdi ve çıktı toplamı **%7,7 arttı** (18.225 → 19.637). Süre 53,92 saniyeden 51,65 saniyeye indi. Toplam token düşüşü hata koşusundan geldi. Normal koşuda v1.2 daha az token kullandı.
+
+Her senaryo sürüm başına bir kez çalıştı. Önbellek koşulları farklıydı. Bu ölçüm hazır testlerin yürütülmesini kapsıyor. Tam Lab doğrulaması, kod geliştirme ve abonelik maliyeti hakkında genelleme yapılamaz.
+
+### İlk bekleme deneyi · v1.2 ve v1.2.1
 
 24 Aralık 2026’da iki bağımsız, salt okunur Sol Medium oturumunda aynı sekiz testi dörderli iki grup halinde çalıştırdık. Bir gruba 11 saniye sabit gecikme ekledik. Önce v1.2.1, ardından v1.2 çalıştı. Her oturuma ilgili sürümün ana beceri metnini ve operasyon rehberini verdik.
 
