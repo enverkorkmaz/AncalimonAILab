@@ -1,22 +1,54 @@
 # Ancalimon AI Lab
 
-**Codex çalışmalarını ikinci bir ekrandan izlemek için yerel gözlem paneli.**
+**Codex ve Claude Code ile yürütülen kişisel yapay zekâ laboratuvarı: açık kaynak projeler, ajanlara iş bölümü yaptıran iki beceri ve Codex oturumlarını ölçen yerel bir panel.**
 
-Hangi ajanlar aynı anda çalıştı? Bir görevi hangi model ve muhakeme düzeyiyle tamamladılar? Girdinin ne kadarı önbellekten geldi? Ancalimon AI Lab, kaydettiğiniz Codex oturumlarından bu soruların yanıtlarını toplar. Bir çalışmanın zaman çizelgesini, tüketimini ve varsa test ve kabul kayıtlarını birlikte inceleyebilirsiniz.
+| Ne var? | Kısaca |
+|---|---|
+| [Projeler](#projeler) | Sökülebilen bir Formula 1 arabası ve çalışan programlardan kurulan bir İstanbul |
+| [Orchestra](#codex-ve-claude) | Büyük işi paketlere ayıran, gerçekte çalışan modeli ve sonucu denetleyen beceriler. Biri Codex, biri Claude Code için |
+| [Gözlem paneli](#hızlı-başlangıç) | Hangi ajan ne zaman çalıştı, hangi modeli kullandı, girdinin ne kadarı önbellekten geldi? Yanıtlar Codex oturum kayıtlarından okunur |
 
-Görevleri **Codex** uygulamasından başlatırsınız. **Orchestra v1.2.1** gerektiğinde iş bölümünü yönetir. Paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda Lab kayıtlı oturumların ölçümlerini günceller. Gözlem için ek model çağrısı yapılmaz.
+Panel yalnızca izler. Görevleri kendi aracınızdan başlatırsınız, paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda kayıtlı oturumların ölçümleri güncellenir. Gözlem için ek model çağrısı yapılmaz.
 
-[Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Orchestra v1.2.1](Skills/ancalimon-orchestra/SKILL.md) · [Yol haritası](Docs/ROADMAP.md)
+[Projeler](#projeler) · [Codex ve Claude](#codex-ve-claude) · [Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Yol haritası](Docs/ROADMAP.md)
 
 ## Projeler
 
+### [Apex Atelier](https://github.com/enverkorkmaz/ApexAtelier)
+
+[![Apex Atelier: fildişi ve turuncu boyalı 2026 Formula 1 arabası](https://raw.githubusercontent.com/enverkorkmaz/ApexAtelier/main/docs/car.jpg)](https://github.com/enverkorkmaz/ApexAtelier)
+
+Tarayıcıda çalıştırabildiğiniz, kesebildiğiniz ve segmanlarına kadar sökebildiğiniz eksiksiz bir 2026 Formula 1 arabası. 100 parça kartı her parçanın ne işe yaradığını ve ölçülerinin kaynağını anlatır: FIA kuralı, hesap veya temsili seçim. Rüzgâr tüneli havanın arabanın çevresinde nasıl aktığını gösterir. Bu ilk sürüm kabadır, yere basma kuvvetini olduğundan çok düşük bulur.
+
+[Filmi izle](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/film.mp4) · [Türkçe tanıtım](https://github.com/enverkorkmaz/ApexAtelier/blob/main/README.tr.md) · [Ne kadar gerçek?](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/real.tr.md)
+
+### [The City Inside](https://github.com/enverkorkmaz/TheCityInside)
+
 [![The City Inside: çalışan programların bina olduğu gece İstanbul'u](https://raw.githubusercontent.com/enverkorkmaz/TheCityInside/main/docs/city.jpg)](https://github.com/enverkorkmaz/TheCityInside)
 
-**[The City Inside](https://github.com/enverkorkmaz/TheCityInside)**, bilgisayarında çalışan programları yağmurlu, minyatür bir İstanbul'da binalara dönüştürür. Kodu kendi deposundadır, burada [Projects](Projects) altında alt modül olarak durur. Lab ile birlikte indirmek için `git submodule update --init` komutunu çalıştırın.
+Bilgisayarınızda çalışan programları yağmurlu, minyatür bir İstanbul'da binalara dönüştürür. Çok kullandıklarınız kuleye dönüşür, kapattıklarınız kararır ama adresini korur. Yapay zekâ kullanmaz, hiçbir veriyi dışarı göndermez.
+
+[Türkçe tanıtım](https://github.com/enverkorkmaz/TheCityInside/blob/main/README.tr.md)
+
+İki proje de MIT lisanslıdır. Kodları kendi depolarındadır, burada [Projects](Projects) altında alt modül olarak dururlar. İkisini de indirmek için `git submodule update --init`, tek birini indirmek için örneğin `git submodule update --init Projects/TheCityInside` komutunu çalıştırın. Apex Atelier, filmi nedeniyle yaklaşık 100 MB indirir.
+
+## Codex ve Claude
+
+Lab Codex ile çalışmak üzere kuruldu. Claude Code 24 Aralık 2026'da kendi Orchestra becerisiyle katıldı. Yukarıdaki iki projenin bütün commit'leri Claude Opus 5.6 ortak yazarlık kaydı taşır.
+
+| | Codex | Claude Code |
+|---|---|---|
+| Beceri | [Orchestra v1.2.1](Skills/ancalimon-orchestra/SKILL.md) | [Orchestra Claude v0.1](Skills/ancalimon-orchestra-claude/SKILL.md) |
+| Çağırma | `$ancalimon-orchestra` | `/ancalimon-orchestra-claude` |
+| İş kime gider? | Ayrı `codex exec` süreçlerine | Opus, Sonnet ve Haiku alt ajanlarına |
+| Gerçek model nasıl doğrulanır? | Oturumun `turn_context` kaydı | [check_models.py](Skills/ancalimon-orchestra-claude/scripts/check_models.py) |
+| Panelde ölçüm | Var | Henüz yok |
+
+İki beceri de aynı ilkeyle çalışır: küçük iş devredilmez, ajan raporu kanıt sayılmaz, son kontrolü ana oturum yapar. Kurulum için [Codex](#orchestra-v121-ile-çalışma) ve [Claude Code](#claude-code-ile-çalışma) bölümlerine bakın.
 
 ## Hızlı başlangıç
 
-Windows ve PowerShell için Git, Python 3.12, Node.js ve npm gerekir. Gerçek oturumları izlemek için aynı kullanıcı hesabında yerel Codex kayıtları bulunmalıdır. Brain ve Orchestra isteğe bağlıdır.
+Windows ve PowerShell için Git, Python 3.12, Node.js ve npm gerekir. Gerçek oturumları izlemek için aynı kullanıcı hesabında yerel Codex kayıtları bulunmalıdır. Panel Claude Code oturumlarını okumaz. Brain ve Orchestra isteğe bağlıdır.
 
 ### 1. Paneli çalıştırın
 
@@ -88,7 +120,18 @@ v1.2.1, testler sürerken yeni bir karar gerekmiyorsa aynı araç çağrısında
 
 Bağımlılıklar kuruluysa `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` ile derlemeyi, skill ve uygulama testlerini ve Edge kontrolünü tek komutta çalıştırabilirsiniz. [Test ve bekleme rehberi](Skills/ancalimon-orchestra/references/operasyon.md#test-ve-bekleme) ek kabul kontrollerini ve eksik sonuçların nasıl ele alınacağını açıklar.
 
-### Normal çalışma ve kontrollü hata · v1.2 ve v1.2.1
+### Sürüm karşılaştırmaları
+
+24 Aralık 2026'da Orchestra sürümlerini üç küçük deneyde karşılaştırdık. Her koşul bir kez ölçüldü ve önbellek koşulları eşit değildi. Bu yüzden sonuçlar kota tasarrufu kanıtı değildir.
+
+| Deney | Test sonucu | Toplam token | Önbellek dışı girdi + çıktı |
+|---|---|---:|---:|
+| Normal çalışma ve kontrollü hata, v1.2 → v1.2.1 | İki sürüm de beklenen sonucu verdi | %16,7 azaldı | %7,7 arttı |
+| İlk bekleme deneyi, v1.2 → v1.2.1 | İkisi de 8/8 | %30,3 azaldı | %12,6 arttı |
+| Uygulama geliştirme, v1.1 → v1.2 | İkisi de 45 kontrolden geçti | %23,7 arttı | %11,0 azaldı |
+
+<details>
+<summary><b>Normal çalışma ve kontrollü hata · v1.2 ve v1.2.1</b></summary>
 
 24 Aralık 2026’da dört bağımsız, salt okunur Sol Medium oturumunda iki senaryo çalıştırdık. Normal koşuda önce v1.2, hata koşusunda önce v1.2.1 çalıştı. Her iki kol aynı Windows sandbox kurulumunu kullandı. Kurulum kaydı değişmedi.
 
@@ -105,7 +148,10 @@ Her sürüm iki bağımsız test grubunu çalıştırdı. Yavaş gruba 14 saniye
 
 Her senaryo sürüm başına bir kez çalıştı. Önbellek koşulları farklıydı. Bu ölçüm hazır testlerin yürütülmesini kapsıyor. Tam Lab doğrulaması, kod geliştirme ve abonelik maliyeti hakkında genelleme yapılamaz.
 
-### İlk bekleme deneyi · v1.2 ve v1.2.1
+</details>
+
+<details>
+<summary><b>İlk bekleme deneyi · v1.2 ve v1.2.1</b></summary>
 
 24 Aralık 2026’da iki bağımsız, salt okunur Sol Medium oturumunda aynı sekiz testi dörderli iki grup halinde çalıştırdık. Bir gruba 11 saniye sabit gecikme ekledik. Önce v1.2.1, ardından v1.2 çalıştı. Her oturuma ilgili sürümün ana beceri metnini ve operasyon rehberini verdik.
 
@@ -124,7 +170,10 @@ Her senaryo sürüm başına bir kez çalıştı. Önbellek koşulları farklıy
 
 v1.2.1 bu koşuda **%30,3 daha az toplam token** kullandı. Önbellek dışı girdi ve çıktı toplamı ise **%12,6 arttı**. Önbellek koşulları eşitlenemediği için tek ölçümden kota tasarrufu sonucu çıkarılamaz. Deney yalnızca bekleme davranışını ölçtü. Tam Lab paketi ve `verify.py` bu karşılaştırmaya dahil edilmedi.
 
-### Uygulama geliştirme deneyi · v1.1 ve v1.2
+</details>
+
+<details>
+<summary><b>Uygulama geliştirme deneyi · v1.1 ve v1.2</b></summary>
 
 24 Aralık 2026’da Orchestra v1.1 ve v1.2 aynı hesaplama, API, arayüz ve test görevini ayrı oturumlarda tamamladı. İki sürüm de 45 bağımsız kontrolden geçti ve kör kod incelemesinde 10/10 aldı.
 
@@ -137,7 +186,22 @@ v1.2.1 bu koşuda **%30,3 daha az toplam token** kullandı. Önbellek dışı gi
 
 v1.2 bu görevi %10 daha hızlı tamamladı ve toplamda %23,7 daha fazla token kullandı. İki sürüm de görevi tek başına yürüttü. Bu sonuç büyük işlerde delegasyonun etkisini veya abonelik maliyetini göstermiyor.
 
+</details>
+
 [Deney sonuçları ve sınırlamalar](Docs/Orchestra/Mikro-AB-Sonuclar.md) · [Ortak görev ve ölçüm yöntemi](Docs/Orchestra/Mikro-AB.md)
+
+## Claude Code ile çalışma
+
+[Orchestra Claude](Skills/ancalimon-orchestra-claude/) becerisini depo kökünden Claude Code'un beceri dizinine bağlayın.
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\ancalimon-orchestra-claude" -Target "$PWD\Skills\ancalimon-orchestra-claude"
+```
+
+Yeni bir Claude Code oturumunda `/ancalimon-orchestra-claude` ve ardından görevinizi yazın. Beceri yalnızca bu komutla açılır, Claude onu kendiliğinden başlatmaz. Ana oturum seçtiğiniz modeli korur, planı ve kabulü üstlenir. Büyük işlerde zor paketleri Opus'a, sınırları belli işleri Sonnet'e, toplu veri işlerini Haiku'ya verir. [Rol ve model rehberi](Skills/ancalimon-orchestra-claude/references/roller.md) seçimleri, [operasyon rehberi](Skills/ancalimon-orchestra-claude/references/operasyon.md) paralel çalışmayı açıklar.
+
+İş bitince `check_models.py` her alt ajan için istenen modelle çalışan modeli karşılaştırır. Bu kontrol Claude Code'un belgelenmemiş yerel kayıt biçimine dayanır ve 2.1.358 sürümüyle denendi. v0.1'in token veya kota etkisi henüz ölçülmedi.
 
 ## Veriler nerede tutulur?
 
@@ -158,9 +222,10 @@ Test bağımlılıkları için aşağıdaki komutları depo kökünden çalışt
 py -3.12 -m pip install -r requirements-dev.txt
 py -3.12 -m unittest discover
 py -3.12 -m unittest discover -s Skills/ancalimon-orchestra/scripts
+py -3.12 -m unittest discover -s Skills/ancalimon-orchestra-claude/scripts
 npm run build
 node Tests/smoke.cjs
 git diff --check
 ```
 
-[Kurulum ve kullanım](KULLANIM.md) · [Mimari, test kanıtları ve geri dönüş](Docs/Gozlem-v1.1.md) · [Orkestrasyon araştırması](Docs/Orchestra/Karsilastirma-v1.1.md) · [Kaynaklar ve lisanslar](Skills/ancalimon-orchestra/UPSTREAM.md)
+[Kurulum ve kullanım](KULLANIM.md) · [Mimari, test kanıtları ve geri dönüş](Docs/Gozlem-v1.1.md) · [Orkestrasyon araştırması](Docs/Orchestra/Karsilastirma-v1.1.md) · Kaynaklar ve lisanslar: [Codex becerisi](Skills/ancalimon-orchestra/UPSTREAM.md), [Claude becerisi](Skills/ancalimon-orchestra-claude/UPSTREAM.md)

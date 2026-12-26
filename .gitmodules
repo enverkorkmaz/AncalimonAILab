@@ -2,3 +2,7 @@
 	path = Projects/TheCityInside
 	url = https://github.com/enverkorkmaz/TheCityInside.git
 	branch = main
+[submodule "Projects/ApexAtelier"]
+	path = Projects/ApexAtelier
+	url = https://github.com/enverkorkmaz/ApexAtelier.git
+	branch = main
