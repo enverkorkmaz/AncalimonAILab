@@ -12,7 +12,7 @@ The panel only watches. You start tasks in your own tool, and they keep running 
 
 [Türkçe](README.tr.md) · [Projects](#projects) · [Codex and Claude](#codex-and-claude) · [Quick start](#quick-start) · [Finding your way around the panel](#finding-your-way-around-the-panel) · [Reading the numbers](#reading-the-numbers) · [Roadmap](Docs/ROADMAP.md)
 
-The panel, the skills and the documents under `Docs` are in Turkish.
+The panel opens in English and has a button for Turkish. The skills and the documents under `Docs` are in Turkish.
 
 ## Projects
 
@@ -63,7 +63,7 @@ npm run build
 py -3.12 server.py
 ```
 
-Open [127.0.0.1:8742](http://127.0.0.1:8742) in your browser. After that you can start it from Windows with [Baslat.cmd](Baslat.cmd). If you change the interface source, run `npm run build` again.
+Open [127.0.0.1:8742](http://127.0.0.1:8742) in your browser. The TR button in the top bar switches the panel to Turkish, and the panel remembers your choice. Next time you can start it from Windows with [Baslat.cmd](Baslat.cmd). If you change the interface source, run `npm run build` again.
 
 > **Coming from an earlier version?** The old Fleet server may still be running on port 8741. Check that it has no active jobs, then close it from its own terminal. The new panel uses port 8742.
 
@@ -80,20 +80,20 @@ py -3.12 telemetry.py --session $session --project Lab --detail
 
 ### 3. Watch it work
 
-Choose the active group on the **Canlı** (Live) screen. Its detail page shows the links to parent sessions, when each agent was working and where the counters come from. When the task is over, you can reach the same page through **Geçmiş** (History). For a summary in the terminal, run `py -3.12 telemetry.py --history`.
+Choose the active group on the **Live** screen. Its detail page shows the links to parent sessions, when each agent was working and where the counters come from. When the task is over, you can reach the same page through **History**. For a summary in the terminal, run `py -3.12 telemetry.py --history`.
 
 ## Finding your way around the panel
 
 | Screen | What it shows |
 |---|---|
-| Genel bakış (Overview) | Active sessions, subagents, recent work and account quota |
-| Canlı (Live) | Agents working on a shared time axis, and their parent sessions |
-| Geçmiş (History) | A local detail page with its own link, recorded events, test and acceptance results |
-| [Bağlam ekonomisi](Docs/Context-Economy.md) (Context economy) | Call chart, turn and agent filters, where the tokens went, tool outputs |
-| Telemetri (Telemetry) | Input, cache, output and reasoning counters by model and task |
-| Projeler (Projects) | Work grouped by project label |
+| Overview | Active sessions, subagents, recent work and account quota |
+| Live | Agents working on a shared time axis, and their parent sessions |
+| History | A local detail page with its own link, recorded events, test and acceptance results |
+| [Context economy](Docs/Context-Economy.md) | Call chart, turn and agent filters, where the tokens went, tool outputs |
+| Telemetry | Input, cache, output and reasoning counters by model and task |
+| Projects | Work grouped by project label |
 | Brain | A local knowledge map, source links and receipts |
-| Beceriler (Skills) | The actual SKILL.md files in the repository, and whether Codex's skill folder links to them |
+| Skills | The actual SKILL.md files in the repository, and whether Codex's skill folder links to them |
 
 ## Reading the numbers
 

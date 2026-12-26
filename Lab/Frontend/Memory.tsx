@@ -1,3 +1,4 @@
+import { useLanguage, type Localisation } from "./i18n";
 import React from "react";
 import {
   Brain,
@@ -22,17 +23,17 @@ export type Publication = {
   sha?: string;
   event?: string;
 };
-const labels = {
-  queued: "Sırada",
-  checking: "Git ve test kanıtı inceleniyor",
-  reviewing: "Ana ajan katkıları inceliyor",
-  reviewed: "İnceleme tamamlandı",
-  writing: "Not yazılıyor",
-  reading: "İçerik geri okunuyor",
-  receipt: "Makbuz doğrulanıyor",
-  blocked: "Kayıt bekliyor",
-  saved: "Makbuz doğrulandı",
-};
+const publicationLabels = (l: Localisation): Record<string, string> => ({
+  queued: l.queued,
+  checking: l.checking,
+  reviewing: l.reviewing,
+  reviewed: l.reviewed,
+  writing: l.writing,
+  reading: l.reading,
+  receipt: l.receiptCheck,
+  blocked: l.blocked,
+  saved: l.saved,
+});
 
 export function MemoryCard({
   item,
@@ -41,6 +42,8 @@ export function MemoryCard({
   item: Publication;
   runId: number;
 }) {
+  const l = useLanguage();
+  const labels = publicationLabels(l);
   const saved = item?.status === "saved",
     blocked = item?.status === "blocked";
   return (
@@ -50,7 +53,7 @@ export function MemoryCard({
         <b>AncalimonBrain · #{String(runId).padStart(3, "0")}</b>
         <span className={saved ? "done" : blocked ? "warn" : ""}>
           {saved ? <CheckCircle2 /> : blocked ? <AlertCircle /> : <Hourglass />}
-          {item ? labels[item.status] : "Kayıt yok"}
+          {item ? labels[item.status] : l.noRecord}
         </span>
       </div>
       {saved && (
@@ -58,17 +61,17 @@ export function MemoryCard({
           <details>
             <summary>
               <FileCheck2 />
-              Kayıt ve makbuz bilgileri
+              {l.receiptDetails}
             </summary>
 
             <dl>
               {[
-                ["Kayıt zamanı", new Date(item.saved).toLocaleString("tr-TR")],
-                ["Kaynak", item.source],
-                ["Not SHA-256", item.sha],
-                ["Makbuz", item.receipt],
-                ["Olay", item.event],
-                ["Birleşik commit", item.merged],
+                [l.savedAt, new Date(item.saved).toLocaleString(l.locale)],
+                [l.source, item.source],
+                [l.sha, item.sha],
+                [l.receipt, item.receipt],
+                [l.event, item.event],
+                [l.merged, item.merged],
               ]
                 .filter(([, v]) => v)
                 .map(([k, v]) => (
@@ -82,7 +85,7 @@ export function MemoryCard({
         </>
       )}
       {!saved && item?.error && <p role="alert">{item.error}</p>}
-      {!saved && item?.sha && <p>Not yazıldı. Makbuz onayı bekleniyor.</p>}
+      {!saved && item?.sha && <p>{l.pending}</p>}
     </section>
   );
 }

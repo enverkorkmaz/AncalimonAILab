@@ -61,7 +61,7 @@ npm run build
 py -3.12 server.py
 ```
 
-Tarayıcıda [127.0.0.1:8742](http://127.0.0.1:8742) adresini açın. Sonraki açılışlarda Windows üzerinden [Baslat.cmd](Baslat.cmd) dosyasını kullanabilirsiniz. Arayüz kaynaklarını değiştirdiğinizde `npm run build` komutunu yeniden çalıştırın.
+Tarayıcıda [127.0.0.1:8742](http://127.0.0.1:8742) adresini açın. Panel ilk açılışta İngilizcedir. Üst çubuktaki TR düğmesi Türkçeye geçirir ve seçiminiz hatırlanır. Sonraki açılışlarda Windows üzerinden [Baslat.cmd](Baslat.cmd) dosyasını kullanabilirsiniz. Arayüz kaynaklarını değiştirdiğinizde `npm run build` komutunu yeniden çalıştırın.
 
 > **Önceki sürümden geçiyorsanız** eski Fleet sunucusu 8741 portunda çalışmaya devam edebilir. Etkin işleri kontrol edip eski sunucuyu kendi terminalinden kapatın. Yeni panel 8742 portunu kullanır.
 

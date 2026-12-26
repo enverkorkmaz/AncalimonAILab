@@ -1,3 +1,4 @@
+import { useLanguage, type Localisation } from "./i18n";
 import React from "react";
 export type Agent = {
   thread?: string;
@@ -46,32 +47,35 @@ export type Snapshot = {
     { remaining: number; at: number; reset?: number; stale: boolean } | null
   >;
 };
-export const num = (value?: number) =>
-  value == null ? "—" : value.toLocaleString("tr-TR");
-export const when = (ms?: number) =>
-  ms ? new Date(ms).toLocaleString("tr-TR") : "—";
-export const seconds = (a: Agent) =>
-  a.start && (a.end || a.status === "running")
-    ? num(Math.max(0, Math.round(((a.end || Date.now()) - a.start) / 1000))) +
-      " sn"
-    : "—";
-export const label = (a: Agent) =>
-  a.reported?.role ||
-  (a.parent ? "Alt ajan" : a.lane === "conductor" ? "Ana oturum" : a.lane);
+export function agentLabels(l: Localisation) {
+  const { num } = l;
+  const seconds = (a: Agent) =>
+    a.start && (a.end || a.status === "running")
+      ? num(Math.max(0, Math.round(((a.end || Date.now()) - a.start) / 1000))) +
+        l.seconds
+      : "—";
+  const label = (a: Agent) =>
+    a.reported?.role ||
+    (a.parent ? l.subagent : a.lane === "conductor" ? l.mainSession : a.lane);
+  return { label, seconds };
+}
 export function Status({ value }: { value: string }) {
+  const l = useLanguage();
   return (
     <span className={"state " + value}>
       {{
-        running: "Çalışıyor",
-        done: "Tamamlandı",
-        error: "Hata",
-        unknown: "Belirsiz",
-        queued: "Sırada",
+        running: l.running,
+        done: l.done,
+        error: l.error,
+        unknown: l.unknown,
+        queued: l.queued,
       }[value] || value}
     </span>
   );
 }
 export function Limits({ data }: { data: Snapshot }) {
+  const l = useLanguage();
+  const { when } = l;
   return (
     <div className="pairs">
       {["five_hour", "weekly"].map((key, i) => {
@@ -79,14 +83,13 @@ export function Limits({ data }: { data: Snapshot }) {
         return (
           <section key={key}>
             <div className="line">
-              <b>{i ? "Haftalık" : "5 saatlik"} kota</b>
+              <b>{i ? l.weekly : l.fiveHour}</b>
               <strong>
                 {q
-                  ? (q.stale ? "Eski · " : "") +
-                    "%" +
-                    num(q.remaining) +
-                    " kalan"
-                  : "Ölçüm yok"}
+                  ? (q.stale ? l.stale : "") +
+                    l.percent(q.remaining) +
+                    l.remaining
+                  : l.noMeasurement}
               </strong>
             </div>
             {q && (
@@ -97,7 +100,8 @@ export function Limits({ data }: { data: Snapshot }) {
                   className={q.stale ? "old" : ""}
                 />
                 <small>
-                  Ölçüm {when(q.at * 1000)} · Yenileme {when(q.reset * 1000)}
+                  {l.measured} {when(q.at * 1000)} · {l.reset}{" "}
+                  {when(q.reset * 1000)}
                 </small>
               </>
             )}
@@ -122,9 +126,12 @@ export function Tokens({
   agents: Agent[];
   group?: boolean;
 }) {
+  const l = useLanguage();
+  const { num } = l;
+  const { label } = agentLabels(l);
   const rows = new Map<string, Agent[]>();
   agents.forEach((a, i) => {
-    const key = group ? a.model || "Belirsiz" : i + 1 + " · " + label(a);
+    const key = group ? a.model || "" : String(i);
     rows.set(key, [...(rows.get(key) || []), a]);
   });
   return (
@@ -132,14 +139,14 @@ export function Tokens({
       <table>
         <thead>
           <tr>
-            <th>{group ? "Model" : "Ajan"}</th>
+            <th>{group ? l.model : l.agent}</th>
             {[
-              "Girdi",
-              "Önbellek",
-              "Önbelleksiz",
-              "Çıktı",
-              "Muhakeme",
-              "Toplam",
+              l.input,
+              l.cached,
+              l.uncached,
+              l.output,
+              l.reasoning,
+              l.total,
             ].map((h) => (
               <th key={h}>{h}</th>
             ))}
@@ -149,7 +156,9 @@ export function Tokens({
           {[...rows].map(([name, list]) => (
             <tr key={name}>
               <td>
-                {name} {group && " · " + list.length}
+                {group
+                  ? (name || l.unknown) + " · " + num(list.length)
+                  : num(Number(name) + 1) + " · " + label(list[0])}
               </td>
               {columns.map((k) => (
                 <td key={k}>
@@ -168,8 +177,11 @@ export function Tokens({
   );
 }
 export function Timeline({ agents }: { agents: Agent[] }) {
+  const l = useLanguage();
+  const { when } = l;
+  const { label, seconds } = agentLabels(l);
   const timed = agents.filter((a) => a.start);
-  if (!timed.length) return <p>Zaman kaydı yok.</p>;
+  if (!timed.length) return <p>{l.noTiming}</p>;
   const min = Math.min(...timed.map((a) => a.start)),
     end = (a: Agent) =>
       a.end || (a.status === "running" ? Date.now() : a.start),
@@ -184,7 +196,7 @@ export function Timeline({ agents }: { agents: Agent[] }) {
   }
   return (
     <section>
-      <h3>Ortak zaman çizelgesi</h3>
+      <h3>{l.timeline}</h3>
       {timed.map((a, i) => (
         <div className="timeRow" key={i}>
           <span style={{ paddingLeft: depth(a) * 12 }}>

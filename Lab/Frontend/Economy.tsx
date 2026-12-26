@@ -1,3 +1,4 @@
+import { useLanguage, type Localisation } from "./i18n";
 import React, { useState, useEffect } from "react";
 import { read } from "./Workspaces";
 import { Growth, type Point } from "./Growth";
@@ -55,15 +56,12 @@ type Data = {
   stats: Stats;
   agents: Agent[];
 };
-const fmt = (n: N, d = 0) =>
-  n == null ? "—" : n.toLocaleString("tr-TR", { maximumFractionDigits: d });
-const date = (n: N) => (n ? new Date(n).toLocaleString("tr-TR") : "—");
-const percent = (n: N) => (n == null ? "—" : "%" + fmt(n * 100, 2));
 const label = (id: string) => id.slice(0, 13);
-const status = (s: string) =>
-  ({ running: "Çalışıyor", error: "Hata", done: "Tamamlandı" })[s] ||
-  "Bilinmiyor";
+const status = (l: Localisation, s: string) =>
+  ({ running: l.running, error: l.error, done: l.done })[s] || l.missing;
 function Comparison({ data }: { data: Data }) {
+  const l = useLanguage();
+  const { fmt, ratio: percent } = l;
   const [kind, set] = useState("side");
   const rows: Row[] =
     kind === "agent"
@@ -76,16 +74,16 @@ function Comparison({ data }: { data: Data }) {
   return (
     <section>
       <div className="eco-line">
-        <h2>Tüketim dağılımı</h2>
+        <h2>{l.distribution}</h2>
         <select
-          aria-label="Gruplama"
+          aria-label={l.groupBy}
           value={kind}
           onChange={(e) => set(e.target.value)}
         >
-          <option value="side">Conductor / Worker</option>
-          <option value="agent">Ajan</option>
-          <option value="role">Rol</option>
-          <option value="model">Model</option>
+          <option value="side">{l.side}</option>
+          <option value="agent">{l.agent}</option>
+          <option value="role">{l.role}</option>
+          <option value="model">{l.model}</option>
         </select>
       </div>
       <div className="eco-table">
@@ -93,17 +91,17 @@ function Comparison({ data }: { data: Data }) {
           <thead>
             <tr>
               {[
-                "Grup",
-                "Ham pay",
-                "Toplam",
-                "Girdi",
-                "Önbellek",
-                "Yeni girdi",
-                "Çıktı",
-                "Yeni + çıktı",
-                "Muhakeme",
-                "Çağrı",
-                "Araç",
+                l.group,
+                l.share,
+                l.total,
+                l.input,
+                l.cached,
+                l.newInput,
+                l.output,
+                l.newOutput,
+                l.reasoning,
+                l.calls,
+                l.tools,
               ].map((h) => (
                 <th key={h}>{h}</th>
               ))}
@@ -143,14 +141,13 @@ function Comparison({ data }: { data: Data }) {
           </tbody>
         </table>
       </div>
-      <small>
-        Pay, seçili çağrıların ham token oranıdır. Kota veya ücret göstermez.
-        Yeni girdi önbelleksiz kısımdır. Muhakeme çıktıya dahildir.
-      </small>
+      <small>{l.shareHelp}</small>
     </section>
   );
 }
 function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
+  const l = useLanguage();
+  const { fmt, when: date } = l;
   const r = a.report,
     e = a.efficiency,
     s = a.stats;
@@ -158,9 +155,12 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
     <details className="eco-detail">
       <summary>
         {a.id === root ? "● " : "↳ "}
-        {a.role} · {label(a.id)} · {status(a.status)} · {fmt(s.total)} token
+        {a.role} · {label(a.id)} · {status(l, a.status)} ·{" "}
+        {l.count(s.total, "token", "tokens", "token")}
         {a.parent && (
-          <span className="eco-parent">Üst ajan · {label(a.parent)}</span>
+          <span className="eco-parent">
+            {l.parentAgent} · {label(a.parent)}
+          </span>
         )}
       </summary>
       <p>
@@ -169,34 +169,35 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
       <p>
         {date(a.start)} → {date(a.end)} ·{" "}
         {a.end && a.start
-          ? fmt((a.end - a.start) / 1000, 1) + " sn"
-          : "Süre açık veya bilinmiyor"}
+          ? fmt((a.end - a.start) / 1000, 1) + l.seconds
+          : l.openDuration}
       </p>
       <p>
         {Array.from(
           new Set(
             a.calls.map(
-              (p) => (p.model ?? "Bilinmiyor") + " / " + (p.effort ?? "—"),
+              (p) => (p.model ?? l.missing) + " / " + (p.effort ?? "—"),
             ),
           ),
         ).join(" · ")}{" "}
-        · {fmt(s.count)} çağrı · {fmt(a.tools)} araç
+        · {l.count(s.count, "call", "calls", "çağrı")} ·{" "}
+        {l.count(a.tools, "tool", "tools", "araç")}
       </p>
-      <h3>Orchestra beyanları · oturum</h3>
+      <h3>{l.reports}</h3>
       <dl>
         {Object.entries({
-          brief: "Görev",
-          delegation: "Delegasyon",
-          selection: "Seçim",
-          parallel: "Paralellik",
-          depends: "Bağımlılık",
-          ownership: "Sorumluluk",
-          changed: "Bildirilen değişiklik",
-          tests: "Test",
-          decision: "Kabul",
-          outcome: "Sonuç",
-          retries: "Tekrar",
-          failure: "Hata",
+          brief: l.task,
+          delegation: l.delegation,
+          selection: l.choice,
+          parallel: l.parallel,
+          depends: l.depends,
+          ownership: l.ownership,
+          changed: l.changes,
+          tests: l.tests,
+          decision: l.decision,
+          outcome: l.outcome,
+          retries: l.retries,
+          failure: l.error,
         }).map(([k, v]) => (
           <React.Fragment key={k}>
             <dt>{v}</dt>
@@ -205,36 +206,49 @@ function Details({ a, root, full }: { a: Agent; root: string; full: boolean }) {
         ))}
       </dl>
       <p>
-        Hatalı turlarda ölçülen token · {fmt(a.failed)}. Tekrarların ayrı
-        tüketimi ayrıştırılamıyor. Dosya beyanları Git yazarlığını kanıtlamaz.
+        {l.failedTokens} · {fmt(a.failed)}. {l.retryHelp}
       </p>
       {full && (
         <p>
-          JSONL kümülatif toplamı · {fmt(a.absolute?.total)} / Çağrı toplamı ·{" "}
-          {fmt(s.total)} · Bozuk satır {fmt(a.malformed)}
+          {l.cumulative} · {fmt(a.absolute?.total)} / {l.callTotal} ·{" "}
+          {fmt(s.total)} · {l.malformed} {fmt(a.malformed)}
         </p>
       )}
-      <h3>Araç çıktıları</h3>
+      <h3>{l.toolOutputs}</h3>
       <p>
-        {fmt(a.available ? e.outputs : null)} metin çıktısı · {fmt(e.chars)}{" "}
-        karakter · {fmt(e.truncated)} kesilme işareti
+        {l.count(
+          a.available ? e.outputs : null,
+          "text output",
+          "text outputs",
+          "metin çıktısı",
+        )}{" "}
+        · {l.count(e.chars, "character", "characters", "karakter")} ·{" "}
+        {l.count(
+          e.truncated,
+          "truncation marker",
+          "truncation markers",
+          "kesilme işareti",
+        )}
       </p>
       {e.largest.map((x, i) => (
         <div key={i}>
-          {date(x.at)} · {fmt(x.chars)} karakter
+          {date(x.at)} ·{" "}
+          {l.count(x.chars, "character", "characters", "karakter")}
         </div>
       ))}
-      <h3>Sık okunan kaynaklar</h3>
+      <h3>{l.frequent}</h3>
       {e.reads.map((x) => (
         <div key={x.path}>
-          {x.path} · {x.count} okuma · {x.overlaps} örtüşen aralık
+          {x.path} · {l.count(x.count, "read", "reads", "okuma")} ·{" "}
+          {l.count(
+            x.overlaps,
+            "overlapping range",
+            "overlapping ranges",
+            "örtüşen aralık",
+          )}
         </div>
       ))}
-      <small>
-        Yalnız tanınan doğrudan yerel kabuk okumaları. İç içe komutlarda dosya
-        tespiti yapılamaz. Tekrarlar gerekli olabilir. Karakter sayısı token
-        ölçümü değildir.
-      </small>
+      <small>{l.readHelp}</small>
     </details>
   );
 }
@@ -247,6 +261,8 @@ export function Economy({
   token: string;
   tick?: number;
 }) {
+  const l = useLanguage();
+  const { fmt, when: date, ratio: percent } = l;
   const [turn, T] = useState(""),
     [agent, A] = useState(""),
     [model, M] = useState(""),
@@ -275,14 +291,12 @@ export function Economy({
   if (error)
     return (
       <p>
-        Analiz alınamadı.{" "}
-        {location.port === "8742" &&
-          "Sunucuyu güncel sürümle yeniden başlatın."}{" "}
-        <a href="#/economy">Oturumlara dön</a>
+        {l.analysisError} {location.port === "8742" && l.restart}{" "}
+        <a href="#/economy">{l.backSessions}</a>
       </p>
     );
-  if (!data) return <p>Ölçümler okunuyor…</p>;
-  if (!data.sessions.length) return <p>Kayıtlı oturum yok.</p>;
+  if (!data) return <p>{l.loadingMetrics}</p>;
+  if (!data.sessions.length) return <p>{l.noSessions}</p>;
   const a =
       data.agents.find((x) => x.id === chart) ??
       data.agents.find((x) => x.calls.length) ??
@@ -292,7 +306,7 @@ export function Economy({
     <div className="economy">
       <section className="eco-filters">
         <label>
-          Oturum
+          {l.session}
           <select
             value={data.root}
             onChange={(e) => (location.hash = "/economy/" + e.target.value)}
@@ -305,7 +319,7 @@ export function Economy({
           </select>
         </label>
         <label>
-          Ana tur
+          {l.turn}
           <select
             value={turn}
             onChange={(e) => {
@@ -314,16 +328,16 @@ export function Economy({
               C("");
             }}
           >
-            <option value="">Tüm turlar</option>
+            <option value="">{l.allTurns}</option>
             {data.turns.map((t, i) => (
               <option value={i + 1} key={i}>
-                {i + 1} · {date(t.start)}
+                {l.num(i + 1)} · {date(t.start)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Ajan
+          {l.agent}
           <select
             value={agent}
             onChange={(e) => {
@@ -331,16 +345,16 @@ export function Economy({
               C("");
             }}
           >
-            <option value="">Tüm ajanlar</option>
+            <option value="">{l.allAgents}</option>
             {data.choices?.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.role || "Ajan"} · {label(x.id)}
+                {x.role || l.agent} · {label(x.id)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Model
+          {l.model}
           <select
             value={model}
             onChange={(e) => {
@@ -348,7 +362,7 @@ export function Economy({
               C("");
             }}
           >
-            <option value="">Tüm modeller</option>
+            <option value="">{l.allModels}</option>
             {data.models.map((m) => (
               <option key={m}>{m}</option>
             ))}
@@ -357,10 +371,10 @@ export function Economy({
       </section>
       <div className="stats">
         {[
-          ["Ölçülen token", fmt(data.stats.total)],
-          ["Model çağrısı", fmt(data.stats.count)],
-          ["Önbellek isabeti", percent(data.stats.hit)],
-          ["Yeni girdi", fmt(data.stats.uncached)],
+          [l.tokensMeasured, fmt(data.stats.total)],
+          [l.modelCalls, fmt(data.stats.count)],
+          [l.hit, percent(data.stats.hit)],
+          [l.newInput, fmt(data.stats.uncached)],
         ].map(([l, v]) => (
           <section key={l}>
             {l}
@@ -369,26 +383,20 @@ export function Economy({
         ))}
       </div>
       {data.agents.some((x) => x.status === "running") && (
-        <p role="status">Canlı oturum · ölçümler henüz kesinleşmedi.</p>
+        <p role="status">{l.provisional}</p>
       )}
       {data.agents.some(
         (x) =>
           !x.available ||
           x.malformed ||
           (!turn && !model && x.stats.total !== x.absolute?.total),
-      ) && (
-        <p role="status">
-          Eksik veya farklı sayaçlar var. Dağılım yalnız ölçülen çağrıları
-          kapsar. Devralınan toplam ve sıkıştırma çağrıları farklılık
-          yaratabilir.
-        </p>
-      )}
+      ) && <p role="status">{l.incomplete}</p>}
       {a && (
         <section>
           <div className="eco-line">
-            <h2>Çağrı profili</h2>
+            <h2>{l.profile}</h2>
             <select
-              aria-label="Grafik ajanı"
+              aria-label={l.chartAgent}
               value={a.id}
               onChange={(e) => C(e.target.value)}
             >
@@ -401,12 +409,12 @@ export function Economy({
           </div>
           <div className="eco-metrics">
             {[
-              ["İlk", fmt(s.first)],
-              ["Son", fmt(s.last)],
-              ["Tepe", fmt(s.peak)],
-              ["Ortalama", fmt(s.average, 1)],
-              ["Büyüme", s.growth != null ? fmt(s.growth, 2) + "×" : "—"],
-              ["Sıkıştırma", a.available ? fmt(a.compactions.length) : "—"],
+              [l.first, fmt(s.first)],
+              [l.last, fmt(s.last)],
+              [l.peak, fmt(s.peak)],
+              [l.average, fmt(s.average, 1)],
+              [l.growth, s.growth != null ? fmt(s.growth, 2) + "×" : "—"],
+              [l.compaction, a.available ? fmt(a.compactions.length) : "—"],
             ].map(([l, v]) => (
               <div key={l}>
                 {l}
@@ -420,23 +428,18 @@ export function Economy({
             compactions={a.compactions}
           />
           <small>
-            Çağrı girdisi bağlam doluluğunu ölçmez. Büyüme son girdinin ilk
-            girdiye oranıdır. {a.compactions.map(date).join(" · ")}
+            {l.growthHelp} {a.compactions.map(date).join(" · ")}
           </small>
         </section>
       )}
-      {!data.stats.count && <p>Bu seçimde çağrı ölçümü yok.</p>}
+      {!data.stats.count && <p>{l.noMetrics}</p>}
       <Comparison data={data} />
       <section>
         <div className="eco-line">
-          <h2>Görevler ve araçlar</h2>
-          <a href={"#/history/" + data.root}>Orchestra kaydı →</a>
+          <h2>{l.tasksTools}</h2>
+          <a href={"#/history/" + data.root}>{l.orchestraRecord}</a>
         </div>
-        <p>
-          Alt ajanlar üst kimlikleriyle gösterilir. Tur filtresi alt ajanların
-          ilgili zaman aralığındaki olaylarını kapsar. Süreler ve beyanlar
-          oturum düzeyindedir.
-        </p>
+        <p>{l.turnHelp}</p>
         <div className="eco-tree">
           {data.agents.map((x) => (
             <Details key={x.id} root={data.root} a={x} full={!turn && !model} />

@@ -20,6 +20,7 @@ async function check() {
         }
         return route.continue();
       });
+      await p.addInitScript(() => localStorage.setItem("lang", "tr"));
       await p.goto(base + "/#/economy/" + root);
       const select = p.locator(".eco-filters select");
       await p.locator(".growth svg").first().waitFor();

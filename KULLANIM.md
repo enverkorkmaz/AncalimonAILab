@@ -9,7 +9,7 @@ npm run build
 py -3.12 server.py
 ~~~
 
-[Yerel gözlem merkezi](http://127.0.0.1:8742) yalnız loopback üzerindedir. Windows'ta Baslat.cmd kullanılabilir. Kaynak değişince yeniden derleyin. Sunucuyu çalıştığı terminalden Ctrl+C ile kapatın. Eski 8741 sunucusunu kullanmayın. Eski kurulum hâlâ açıksa orijinal terminalinde etkin iş olmadığını kontrol ederek kapatın.
+[Yerel gözlem merkezi](http://127.0.0.1:8742) yalnız loopback üzerindedir. Panel İngilizce açılır, üst çubuktaki TR düğmesiyle Türkçeye geçer. Aşağıdaki ekran adları Türkçe görünüme göredir. Windows'ta Baslat.cmd kullanılabilir. Kaynak değişince yeniden derleyin. Sunucuyu çalıştığı terminalden Ctrl+C ile kapatın. Eski 8741 sunucusunu kullanmayın. Eski kurulum hâlâ açıksa orijinal terminalinde etkin iş olmadığını kontrol ederek kapatın.
 
 ## Bir oturumu izle
 

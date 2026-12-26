@@ -1,3 +1,4 @@
+import { useLanguage } from "./i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./growth.css";
 
@@ -13,20 +14,8 @@ export type Point = {
 };
 
 type Props = { calls: Point[]; compactions: number[] };
-const number = new Intl.NumberFormat("tr-TR");
-const compact = new Intl.NumberFormat("tr-TR", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 const known = (value: number | null): value is number =>
   value !== null && Number.isFinite(value) && value >= 0;
-const format = (value: number | null) =>
-  known(value) ? number.format(value) : "Bilinmiyor";
-const time = (at: number) =>
-  Number.isFinite(new Date(at).getTime())
-    ? new Date(at).toLocaleString("tr-TR")
-    : "Bilinmiyor";
-
 function lowerBound<T>(items: T[], value: number, key: (item: T) => number) {
   let low = 0;
   let high = items.length;
@@ -60,6 +49,15 @@ const LEFT = 59;
 const RIGHT = 14;
 
 export function Growth({ calls, compactions }: Props) {
+  const l = useLanguage();
+  const { number, compact } = l;
+  const format = (value: number | null) =>
+    known(value) ? number.format(value) : l.missing;
+  const time = (at: number) =>
+    Number.isFinite(new Date(at).getTime())
+      ? new Date(at).toLocaleString(l.locale)
+      : l.missing;
+
   const plot = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(760);
   const [selectedN, setSelectedN] = useState<number | null>(null);
@@ -205,54 +203,59 @@ export function Growth({ calls, compactions }: Props) {
     <section className="growth">
       <header className="growth-header">
         <div>
-          <h3>Girdi token büyümesi</h3>
+          <h3>{l.inputGrowth}</h3>
           <small>
-            Çağrı başına ölçülen girdi · {number.format(points.length)} çağrı
+            {l.perCall} · {l.count(points.length, "call", "calls", "çağrı")}
           </small>
         </div>
         <small>
-          {number.format(data.events.length)} görünür bağlam sıkıştırma
+          {l.count(
+            data.events.length,
+            "visible context compaction",
+            "visible context compactions",
+            "görünür bağlam sıkıştırma",
+          )}
         </small>
       </header>
       <div className="growth-legend">
         <span>
           <i className="growth-cached" />
-          Önbellekli
+          {l.cachedInput}
         </span>
         <span>
           <i className="growth-uncached" />
-          Önbelleksiz
+          {l.uncached}
         </span>
         <span>
           <i className="growth-remainder" />
-          Ayrımı bilinmiyor
+          {l.noSplit}
         </span>
         <span>
           <i className="growth-unknown" />
-          Eksik ölçüm
+          {l.missingMeasurement}
         </span>
         <span>
           <i className="growth-compaction" />
-          Sıkıştırma
+          {l.compaction}
         </span>
         <span>
           <i className="growth-model" />
-          Model değişimi
+          {l.modelChange}
         </span>
         <span>
           <i className="growth-effort" />
-          Efor değişimi
+          {l.effortChange}
         </span>
       </div>
       <div className="growth-plot" ref={plot}>
         {!selected ? (
-          <p className="growth-empty">Gösterilecek çağrı kaydı yok.</p>
+          <p className="growth-empty">{l.emptyChart}</p>
         ) : (
           <svg
             className="growth-svg"
             viewBox={`0 0 ${width} ${HEIGHT}`}
             role="img"
-            aria-label="Çağrı numarasına göre girdi token grafiği. Ayrıntılar için grafiğe dokunun veya aşağıdaki çağrı seçiciyi kullanın."
+            aria-label={l.chartLabel}
             onPointerMove={(event) => {
               if (event.pointerType === "mouse") inspect(event);
             }}
@@ -312,7 +315,7 @@ export function Growth({ calls, compactions }: Props) {
               </text>
             ))}
             <text x={width - RIGHT} y={HEIGHT - 4} textAnchor="end">
-              Çağrı no
+              {l.callNumber}
             </text>
           </svg>
         )}
@@ -324,7 +327,7 @@ export function Growth({ calls, compactions }: Props) {
               type="button"
               disabled={index === 0}
               onClick={() => select(index - 1)}
-              aria-label="Önceki çağrı"
+              aria-label={l.previousCall}
             >
               ‹
             </button>
@@ -335,67 +338,72 @@ export function Growth({ calls, compactions }: Props) {
               step={1}
               value={index}
               onChange={(event) => select(Number(event.currentTarget.value))}
-              aria-label="Çağrı seç"
-              aria-valuetext={`Çağrı ${selected.n}, ${time(selected.at)}, girdi ${format(selected.input)}, önbellekli ${format(selected.cached)}, önbelleksiz ${format(selected.uncached)}, toplam ${format(selected.total)}, model ${selected.model ?? "Bilinmiyor"}, efor ${selected.effort ?? "Bilinmiyor"}`}
+              aria-label={l.selectCall}
+              aria-valuetext={l.pick(
+                `Call ${number.format(selected.n)}, ${time(selected.at)}, input ${format(selected.input)}, cached input ${format(selected.cached)}, uncached input ${format(selected.uncached)}, total ${format(selected.total)}, model ${selected.model ?? l.missing}, effort ${selected.effort ?? l.missing}`,
+                `Çağrı ${number.format(selected.n)}, ${time(selected.at)}, girdi ${format(selected.input)}, önbellekli ${format(selected.cached)}, önbelleksiz ${format(selected.uncached)}, toplam ${format(selected.total)}, model ${selected.model ?? l.missing}, efor ${selected.effort ?? l.missing}`,
+              )}
             />
             <button
               type="button"
               disabled={index === points.length - 1}
               onClick={() => select(index + 1)}
-              aria-label="Sonraki çağrı"
+              aria-label={l.nextCall}
             >
               ›
             </button>
           </div>
           <div className="growth-inspection">
             <div className="growth-detail-heading">
-              <strong>Çağrı #{number.format(selected.n)}</strong>
+              <strong>
+                {l.call} #{number.format(selected.n)}
+              </strong>
               <small>{time(selected.at)}</small>
             </div>
             <dl>
               <div>
-                <dt>Girdi</dt>
+                <dt>{l.input}</dt>
                 <dd>{format(selected.input)}</dd>
               </div>
               <div>
-                <dt>Önbellekli</dt>
+                <dt>{l.cachedInput}</dt>
                 <dd>{format(selected.cached)}</dd>
               </div>
               <div>
-                <dt>Önbelleksiz</dt>
+                <dt>{l.uncached}</dt>
                 <dd>{format(selected.uncached)}</dd>
               </div>
               <div>
-                <dt>Toplam</dt>
+                <dt>{l.total}</dt>
                 <dd>{format(selected.total)}</dd>
               </div>
               <div>
-                <dt>Model</dt>
-                <dd>{selected.model ?? "Bilinmiyor"}</dd>
+                <dt>{l.model}</dt>
+                <dd>{selected.model ?? l.missing}</dd>
                 {previous && previous.model !== selected.model && (
-                  <small>Önceki: {previous.model ?? "Bilinmiyor"}</small>
+                  <small>
+                    {l.previous} {previous.model ?? l.missing}
+                  </small>
                 )}
               </div>
               <div>
-                <dt>Efor</dt>
-                <dd>{selected.effort ?? "Bilinmiyor"}</dd>
+                <dt>{l.effort}</dt>
+                <dd>{selected.effort ?? l.missing}</dd>
                 {previous && previous.effort !== selected.effort && (
-                  <small>Önceki: {previous.effort ?? "Bilinmiyor"}</small>
+                  <small>
+                    {l.previous} {previous.effort ?? l.missing}
+                  </small>
                 )}
               </div>
             </dl>
             {nearbyEvents.length > 0 && (
               <p className="growth-event-detail">
-                Sıkıştırma ·{" "}
+                {l.compaction} ·{" "}
                 {nearbyEvents.map((event) => time(event.at)).join(" · ")}
               </p>
             )}
           </div>
-          <small className="growth-hint">
-            Çağrı numaraları korunur. Boşluklar görünümde yer almayan
-            çağrılardır. Değişim işaretleri önceki görünen çağrıyla
-            karşılaştırılır.
-          </small>
+          <small className="growth-hint">{l.chartHelp}</small>
         </>
       )}
     </section>
