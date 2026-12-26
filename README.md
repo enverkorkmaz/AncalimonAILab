@@ -1,56 +1,58 @@
 # Ancalimon AI Lab
 
-**Codex ve Claude Code ile yürütülen kişisel yapay zekâ laboratuvarı: açık kaynak projeler, ajanlara iş bölümü yaptıran iki beceri ve Codex oturumlarını ölçen yerel bir panel.**
+**A personal AI lab run with Codex and Claude Code: open source projects, two skills that teach agents to divide work, and a local panel that measures Codex sessions.**
 
-| Ne var? | Kısaca |
+| What is here? | In short |
 |---|---|
-| [Projeler](#projeler) | Sökülebilen bir Formula 1 arabası ve çalışan programlardan kurulan bir İstanbul |
-| [Orchestra](#codex-ve-claude) | Büyük işi paketlere ayıran, gerçekte çalışan modeli ve sonucu denetleyen beceriler. Biri Codex, biri Claude Code için |
-| [Gözlem paneli](#hızlı-başlangıç) | Hangi ajan ne zaman çalıştı, hangi modeli kullandı, girdinin ne kadarı önbellekten geldi? Yanıtlar Codex oturum kayıtlarından okunur |
+| [Projects](#projects) | A Formula 1 car you can take apart, and an Istanbul built from your running programs |
+| [Orchestra](#codex-and-claude) | Skills that split large jobs into packages, then check which model really ran and what it delivered. One for Codex, one for Claude Code |
+| [Observation panel](#quick-start) | Which agent ran when, on which model, and how much of its input came from the cache? The answers are read from Codex session logs |
 
-Panel yalnızca izler. Görevleri kendi aracınızdan başlatırsınız, paneli kapattığınızda çalışma devam eder. Yeniden açtığınızda kayıtlı oturumların ölçümleri güncellenir. Gözlem için ek model çağrısı yapılmaz.
+The panel only watches. You start tasks in your own tool, and they keep running when you close the panel. When you open it again, it updates the measurements of the sessions you registered. Watching makes no extra model calls.
 
-[Projeler](#projeler) · [Codex ve Claude](#codex-ve-claude) · [Hızlı başlangıç](#hızlı-başlangıç) · [Panelde gezinme](#panelde-gezinme) · [Ölçümleri okuma](#ölçümleri-okuma) · [Yol haritası](Docs/ROADMAP.md)
+[Türkçe](README.tr.md) · [Projects](#projects) · [Codex and Claude](#codex-and-claude) · [Quick start](#quick-start) · [Finding your way around the panel](#finding-your-way-around-the-panel) · [Reading the numbers](#reading-the-numbers) · [Roadmap](Docs/ROADMAP.md)
 
-## Projeler
+The panel, the skills and the documents under `Docs` are in Turkish.
+
+## Projects
 
 ### [Apex Atelier](https://github.com/enverkorkmaz/ApexAtelier)
 
-[![Apex Atelier: fildişi ve turuncu boyalı 2026 Formula 1 arabası](https://raw.githubusercontent.com/enverkorkmaz/ApexAtelier/main/docs/car.jpg)](https://github.com/enverkorkmaz/ApexAtelier)
+[![Apex Atelier: a 2026 Formula 1 car painted ivory and orange](https://raw.githubusercontent.com/enverkorkmaz/ApexAtelier/main/docs/car.jpg)](https://github.com/enverkorkmaz/ApexAtelier)
 
-Tarayıcıda çalıştırabildiğiniz, kesebildiğiniz ve segmanlarına kadar sökebildiğiniz eksiksiz bir 2026 Formula 1 arabası. 100 parça kartı her parçanın ne işe yaradığını ve ölçülerinin kaynağını anlatır: FIA kuralı, hesap veya temsili seçim. Rüzgâr tüneli havanın arabanın çevresinde nasıl aktığını gösterir. Bu ilk sürüm kabadır, yere basma kuvvetini olduğundan çok düşük bulur.
+A whole 2026 Formula 1 car that you can run, cut open and take apart in your browser, down to the piston rings. Its 100 part cards say what each part does and where its dimensions come from: an FIA rule, a calculation or a representative choice. A wind tunnel shows how the air flows around the car. This first version is coarse and finds far too little downforce.
 
-[Filmi izle](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/film.mp4) · [Türkçe tanıtım](https://github.com/enverkorkmaz/ApexAtelier/blob/main/README.tr.md) · [Ne kadar gerçek?](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/real.tr.md)
+[Watch the film](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/film.mp4) · [Read more](https://github.com/enverkorkmaz/ApexAtelier#readme) · [How real is it?](https://github.com/enverkorkmaz/ApexAtelier/blob/main/docs/real.md)
 
 ### [The City Inside](https://github.com/enverkorkmaz/TheCityInside)
 
-[![The City Inside: çalışan programların bina olduğu gece İstanbul'u](https://raw.githubusercontent.com/enverkorkmaz/TheCityInside/main/docs/city.jpg)](https://github.com/enverkorkmaz/TheCityInside)
+[![The City Inside: Istanbul at night, where every building is a running program](https://raw.githubusercontent.com/enverkorkmaz/TheCityInside/main/docs/city.jpg)](https://github.com/enverkorkmaz/TheCityInside)
 
-Bilgisayarınızda çalışan programları yağmurlu, minyatür bir İstanbul'da binalara dönüştürür. Çok kullandıklarınız kuleye dönüşür, kapattıklarınız kararır ama adresini korur. Yapay zekâ kullanmaz, hiçbir veriyi dışarı göndermez.
+Turns the programs running on your computer into buildings in a rainy, miniature Istanbul. The ones you use most grow into towers. The ones you close go dark but keep their address. It uses no AI and sends no data anywhere.
 
-[Türkçe tanıtım](https://github.com/enverkorkmaz/TheCityInside/blob/main/README.tr.md)
+[Read more](https://github.com/enverkorkmaz/TheCityInside#readme)
 
-İki proje de MIT lisanslıdır. Kodları kendi depolarındadır, burada [Projects](Projects) altında alt modül olarak dururlar. İkisini de indirmek için `git submodule update --init`, tek birini indirmek için örneğin `git submodule update --init Projects/TheCityInside` komutunu çalıştırın. Apex Atelier, filmi nedeniyle yaklaşık 100 MB indirir.
+Both projects are under the MIT License. Their code lives in their own repositories and appears here under [Projects](Projects) as submodules. To download both, run `git submodule update --init`. To download only one, name it, for example `git submodule update --init Projects/TheCityInside`. Apex Atelier downloads about 100 MB because of its film.
 
-## Codex ve Claude
+## Codex and Claude
 
-Lab Codex ile çalışmak üzere kuruldu. Claude Code 24 Aralık 2026'da kendi Orchestra becerisiyle katıldı. Yukarıdaki iki projenin bütün commit'leri Claude Opus 5.6 ortak yazarlık kaydı taşır.
+The Lab was built to work with Codex. Claude Code joined on 24 December 2026 with an Orchestra skill of its own. Every commit in the two projects above lists Claude Opus 5.6 as co-author.
 
 | | Codex | Claude Code |
 |---|---|---|
-| Beceri | [Orchestra v1.2.1](Skills/ancalimon-orchestra/SKILL.md) | [Orchestra Claude v0.1](Skills/ancalimon-orchestra-claude/SKILL.md) |
-| Çağırma | `$ancalimon-orchestra` | `/ancalimon-orchestra-claude` |
-| İş kime gider? | Ayrı `codex exec` süreçlerine | Opus, Sonnet ve Haiku alt ajanlarına |
-| Gerçek model nasıl doğrulanır? | Oturumun `turn_context` kaydı | [check_models.py](Skills/ancalimon-orchestra-claude/scripts/check_models.py) |
-| Panelde ölçüm | Var | Henüz yok |
+| Skill | [Orchestra v1.2.1](Skills/ancalimon-orchestra/SKILL.md) | [Orchestra Claude v0.1](Skills/ancalimon-orchestra-claude/SKILL.md) |
+| How to call it | `$ancalimon-orchestra` | `/ancalimon-orchestra-claude` |
+| Who gets the work? | Separate `codex exec` processes | Opus, Sonnet and Haiku subagents |
+| How is the real model checked? | The session's `turn_context` record | [check_models.py](Skills/ancalimon-orchestra-claude/scripts/check_models.py) |
+| Measured in the panel | Yes | Not yet |
 
-İki beceri de aynı ilkeyle çalışır: küçük iş devredilmez, ajan raporu kanıt sayılmaz, son kontrolü ana oturum yapar. Kurulum için [Codex](#orchestra-v121-ile-çalışma) ve [Claude Code](#claude-code-ile-çalışma) bölümlerine bakın.
+Both skills follow the same principles: small jobs are not delegated, an agent's report does not count as evidence, and the main session does the final check. To set them up, see [Codex](#working-with-orchestra-v121) and [Claude Code](#working-with-claude-code).
 
-## Hızlı başlangıç
+## Quick start
 
-Windows ve PowerShell için Git, Python 3.12, Node.js ve npm gerekir. Gerçek oturumları izlemek için aynı kullanıcı hesabında yerel Codex kayıtları bulunmalıdır. Panel Claude Code oturumlarını okumaz. Brain ve Orchestra isteğe bağlıdır.
+You need Windows with PowerShell, Git, Python 3.12, Node.js and npm. To watch real sessions, you also need local Codex logs under the same user account. The panel does not read Claude Code sessions. Brain and Orchestra are optional.
 
-### 1. Paneli çalıştırın
+### 1. Run the panel
 
 ```powershell
 git clone https://github.com/enverkorkmaz/AncalimonAILab.git
@@ -61,162 +63,162 @@ npm run build
 py -3.12 server.py
 ```
 
-Tarayıcıda [127.0.0.1:8742](http://127.0.0.1:8742) adresini açın. Sonraki açılışlarda Windows üzerinden [Baslat.cmd](Baslat.cmd) dosyasını kullanabilirsiniz. Arayüz kaynaklarını değiştirdiğinizde `npm run build` komutunu yeniden çalıştırın.
+Open [127.0.0.1:8742](http://127.0.0.1:8742) in your browser. After that you can start it from Windows with [Baslat.cmd](Baslat.cmd). If you change the interface source, run `npm run build` again.
 
-> **Önceki sürümden geçiyorsanız** eski Fleet sunucusu 8741 portunda çalışmaya devam edebilir. Etkin işleri kontrol edip eski sunucuyu kendi terminalinden kapatın. Yeni panel 8742 portunu kullanır.
+> **Coming from an earlier version?** The old Fleet server may still be running on port 8741. Check that it has no active jobs, then close it from its own terminal. The new panel uses port 8742.
 
-### 2. İlk oturumu kaydedin
+### 2. Register your first session
 
-Codex'te bir görev başlatın. İzlemek istediğiniz oturumun UUID'sini kullanarak depo kökünde ikinci bir PowerShell penceresinden çalıştırın.
+Start a task in Codex. Then open a second PowerShell window in the repository root and run this with the UUID of the session you want to watch.
 
 ```powershell
-$oturum = Read-Host "Codex oturum UUID"
-py -3.12 telemetry.py --session $oturum --project Lab --detail
+$session = Read-Host "Codex session UUID"
+py -3.12 telemetry.py --session $session --project Lab --detail
 ```
 
-`Lab` proje etiketidir. Kendi kısa proje kodunuzu kullanabilirsiniz. Komutu çalışan Codex oturumunun içinden çağırıyorsanız ve `CODEX_THREAD_ID` tanımlıysa `--session` parametresini atlayabilirsiniz.
+`Lab` is a project label. You can use a short code of your own. If you run the command from inside the Codex session and `CODEX_THREAD_ID` is set, you can leave out `--session`.
 
-### 3. Çalışmayı izleyin
+### 3. Watch it work
 
-**Canlı** ekranında etkin grubu seçin. Ayrıntı sayfasında üst oturum bağlantılarını, ajanların çalışma aralıklarını ve sayaç kaynaklarını inceleyin. Görev bittikten sonra aynı sayfaya **Geçmiş** üzerinden ulaşabilirsiniz. Kayıtlarınızı terminalden özetlemek için `py -3.12 telemetry.py --history` kullanın.
+Choose the active group on the **Canlı** (Live) screen. Its detail page shows the links to parent sessions, when each agent was working and where the counters come from. When the task is over, you can reach the same page through **Geçmiş** (History). For a summary in the terminal, run `py -3.12 telemetry.py --history`.
 
-## Panelde gezinme
+## Finding your way around the panel
 
-| Ekran | Ne görebilirsiniz? |
+| Screen | What it shows |
 |---|---|
-| Genel bakış | Etkin oturumlar, alt ajanlar, son çalışmalar ve hesap kotası |
-| Canlı | Aynı zaman ekseninde çalışan ajanlar ve üst oturum ilişkileri |
-| Geçmiş | Bağlantısı paylaşılabilen yerel ayrıntı sayfası, kayıtlı olaylar, test ve kabul bilgileri |
-| [Bağlam ekonomisi](Docs/Context-Economy.md) | Çağrı grafiği, tur ve ajan filtreleri, tüketim dağılımı, araç çıktıları |
-| Telemetri | Model ve görev bazında girdi, önbellek, çıktı ve muhakeme sayaçları |
-| Projeler | Proje etiketine göre gruplanmış çalışmalar |
-| Brain | Yerel bilgi haritası, kaynak bağlantıları ve kayıt makbuzları |
-| Beceriler | Depodaki gerçek SKILL.md içerikleri ve Codex keşif yoluyla eşleşme durumu |
+| Genel bakış (Overview) | Active sessions, subagents, recent work and account quota |
+| Canlı (Live) | Agents working on a shared time axis, and their parent sessions |
+| Geçmiş (History) | A local detail page with its own link, recorded events, test and acceptance results |
+| [Bağlam ekonomisi](Docs/Context-Economy.md) (Context economy) | Call chart, turn and agent filters, where the tokens went, tool outputs |
+| Telemetri (Telemetry) | Input, cache, output and reasoning counters by model and task |
+| Projeler (Projects) | Work grouped by project label |
+| Brain | A local knowledge map, source links and receipts |
+| Beceriler (Skills) | The actual SKILL.md files in the repository, and whether Codex's skill folder links to them |
 
-## Ölçümleri okuma
+## Reading the numbers
 
-Bir oturumda 10.000 girdi tokenının 8.000'i önbellekten geldiyse önbelleksiz girdi 2.000'dir. Model 500 çıktı tokenı ürettiyse ham toplam 10.500 olur. Önbellek girdiye, muhakeme çıktıya zaten dahildir.
+Suppose a session used 10,000 input tokens and 8,000 of them came from the cache. Its uncached input is 2,000. If the model wrote 500 output tokens, the raw total is 10,500. Cached tokens are already part of the input, and reasoning tokens are already part of the output.
 
-- **Oturum kimliği** aynı UUID ile devam eden bir oturumun kümülatif sayaçlarını tekrar toplamayı önler. Eski Fleet tur ölçümü kullanıldığında kaynak ayrıca gösterilir.
-- **Model ve efor** için Codex'in `turn_context` kaydı kullanılır. Rol, görev özeti ve delegasyon gerekçesi gibi Conductor bildirimleri ayrı gösterilir.
-- **Eksik veri** çizgiyle gösterilir. Sürecin tamamlanması, testlerin geçmesi ve görevin kabul edilmesi ayrı sonuçlardır.
-- **Kota** erişilebildiğinde beş saatlik ve haftalık hesap pencerelerinden gelir. Ham token payından bir ajanın kota maliyeti çıkarılamaz.
+- **Session identity** keeps the cumulative counters of a session that continues under the same UUID from being added twice. When an old Fleet turn measurement is used, its source is shown separately.
+- **Model and effort** come from Codex's `turn_context` record. What the Conductor declares, such as the role, the task summary and the reason for delegating, is shown separately.
+- **Missing data** appears as a dash. A finished process, passing tests and an accepted task are three different results.
+- **Quota** comes from the five-hour and weekly account windows when they are available. An agent's share of raw tokens does not tell you what it cost in quota.
 
-## Orchestra v1.2.1 ile çalışma
+## Working with Orchestra v1.2.1
 
-[Ancalimon Orchestra](Skills/ancalimon-orchestra/) becerisini Codex'in keşfettiği beceri dizinine bağlayın. Yeni bir Codex oturumunda `$ancalimon-orchestra` ile çağırın. Ana oturum, yani Conductor, seçtiğiniz modeli ve muhakeme düzeyini korur. Küçük işleri doğrudan tamamlar. Büyük işlerde derin araştırmadan önce sahipleri ayırır, rutin paketleri devretmeyi önce değerlendirir ve tuttuğu paketlerin gerekçesini kaydeder. Gerektiğinde açık model ve eforla ayrı bir `codex exec` süreci çalıştırır.
+Link the [Ancalimon Orchestra](Skills/ancalimon-orchestra/) skill into the folder where Codex looks for skills. In a new Codex session, call it with `$ancalimon-orchestra`. The main session, called the Conductor, keeps the model and reasoning effort you chose. It finishes small jobs itself. In large jobs it assigns owners before any deep research, considers delegating routine packages first, and records why it kept the ones it kept. When needed, it starts a separate `codex exec` process with an explicit model and effort.
 
-Bağımsız süreçlerin bağını Conductor `--child` ile bildirir. Bir projeye Orchestra adını vermek becerinin kullanıldığını kanıtlamaz. [Rol ve model rehberi](Skills/ancalimon-orchestra/references/roller.md) ile [kayıt örnekleri](Skills/ancalimon-orchestra/references/kayit.md) bu ayrımı açıklar.
+The Conductor declares its link to independent processes with `--child`. Naming a project Orchestra does not prove that the skill was used. The [role and model guide](Skills/ancalimon-orchestra/references/roller.md) and the [recording examples](Skills/ancalimon-orchestra/references/kayit.md) explain the difference.
 
-### Windows sandbox kurulumu
+### Windows sandbox setup
 
-Orchestra, ajan ve deney oturumlarında mevcut `CODEX_HOME` dizinini ve `elevated` sandbox kurulumunu kullanır. [Salt okunur ön kontrol](Skills/ancalimon-orchestra/scripts/check_windows_sandbox.py) kurulum kaydı ile Windows hesapları uyuşmazsa işlemi durdurur. [Windows kurulum rehberi](Skills/ancalimon-orchestra/references/operasyon.md#windows-kurulumu) bu kontrolün nasıl uygulanacağını açıklar.
+Orchestra uses your existing `CODEX_HOME` folder and `elevated` sandbox setup for agent and experiment sessions. A [read-only preflight check](Skills/ancalimon-orchestra/scripts/check_windows_sandbox.py) stops the work if the setup record and the Windows accounts do not match. The [Windows setup guide](Skills/ancalimon-orchestra/references/operasyon.md#windows-kurulumu) explains how to apply it.
 
-Deney öncesinde erişim kurallarını kaydedin. Her koldan diğer kolun dosyalarına ve oturum kayıtlarına erişimin engellendiğini doğrudan doğrulayın. Profil kapandığında geçici okuma engelleri kalabildiği için normal proje erişimini tekrar kontrol edin.
+Before an experiment, save the access rules. Test directly that each arm is blocked from the other arm's files and session logs. Temporary read blocks can remain after a profile closes, so check normal project access again afterwards.
 
-### Testleri tek çağrıda çalıştırma
+### Running tests in one call
 
-v1.2.1, testler sürerken yeni bir karar gerekmiyorsa aynı araç çağrısında sonucu beklemeyi önerir. [Doğrulama yardımcısı](Skills/ancalimon-orchestra/scripts/verify.py) her kontrolün çıkış kodunu ve başarı kanıtını ayrı değerlendirir. Atlanan testleri ve eksik sonuçları başarılı saymaz.
+When no new decision is needed while tests run, v1.2.1 recommends waiting for the result in the same tool call. The [verification helper](Skills/ancalimon-orchestra/scripts/verify.py) judges each check by both its exit code and its evidence of success. Skipped tests and missing results do not count as passing.
 
-Bağımlılıklar kuruluysa `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` ile derlemeyi, skill ve uygulama testlerini ve Edge kontrolünü tek komutta çalıştırabilirsiniz. [Test ve bekleme rehberi](Skills/ancalimon-orchestra/references/operasyon.md#test-ve-bekleme) ek kabul kontrollerini ve eksik sonuçların nasıl ele alınacağını açıklar.
+With the dependencies installed, `py -3.12 Skills/ancalimon-orchestra/scripts/verify.py --lab` runs the build, the skill and application tests and the Edge check in one command. The [testing and waiting guide](Skills/ancalimon-orchestra/references/operasyon.md#test-ve-bekleme) covers extra acceptance checks and what to do about missing results.
 
-### Sürüm karşılaştırmaları
+### Version comparisons
 
-24 Aralık 2026'da Orchestra sürümlerini üç küçük deneyde karşılaştırdık. Her koşul bir kez ölçüldü ve önbellek koşulları eşit değildi. Bu yüzden sonuçlar kota tasarrufu kanıtı değildir.
+On 24 December 2026 we compared Orchestra versions in three small experiments. Each condition was measured once, and cache conditions were not equal. The results are therefore not evidence of quota savings.
 
-| Deney | Test sonucu | Toplam token | Önbellek dışı girdi + çıktı |
+| Experiment | Test result | Total tokens | Uncached input + output |
 |---|---|---:|---:|
-| Normal çalışma ve kontrollü hata, v1.2 → v1.2.1 | İki sürüm de beklenen sonucu verdi | %16,7 azaldı | %7,7 arttı |
-| İlk bekleme deneyi, v1.2 → v1.2.1 | İkisi de 8/8 | %30,3 azaldı | %12,6 arttı |
-| Uygulama geliştirme, v1.1 → v1.2 | İkisi de 45 kontrolden geçti | %23,7 arttı | %11,0 azaldı |
+| Normal run and controlled failure, v1.2 → v1.2.1 | Both versions gave the expected result | 16.7% fewer | 7.7% more |
+| First waiting experiment, v1.2 → v1.2.1 | Both 8/8 | 30.3% fewer | 12.6% more |
+| Building an application, v1.1 → v1.2 | Both passed 45 checks | 23.7% more | 11.0% fewer |
 
 <details>
-<summary><b>Normal çalışma ve kontrollü hata · v1.2 ve v1.2.1</b></summary>
+<summary><b>Normal run and controlled failure · v1.2 and v1.2.1</b></summary>
 
-24 Aralık 2026’da dört bağımsız, salt okunur Sol Medium oturumunda iki senaryo çalıştırdık. Normal koşuda önce v1.2, hata koşusunda önce v1.2.1 çalıştı. Her iki kol aynı Windows sandbox kurulumunu kullandı. Kurulum kaydı değişmedi.
+On 24 December 2026 we ran two scenarios in four independent, read-only Sol Medium sessions. v1.2 went first in the normal run, v1.2.1 in the failure run. Both arms used the same Windows sandbox setup, and the setup record did not change.
 
-Her sürüm iki bağımsız test grubunu çalıştırdı. Yavaş gruba 14 saniye gecikme ve 240 satır ilerleme çıktısı ekledik. Normal koşuda iki sürüm de bağlı kontrol dahil **9/9 testi geçti**. Hata koşusunda ikisi de kasıtlı hatayı doğru bildirdi, bağımsız grubu tamamladı ve hatalı gruba bağlı kontrolü çalıştırmadı.
+Each version ran two independent test groups. We added a 14-second delay and 240 lines of progress output to the slow group. In the normal run both versions **passed 9/9 tests**, including the dependent check. In the failure run both reported the deliberate failure correctly, finished the independent group and did not run the check that depended on the failed group.
 
-| Senaryo | Sürüm | Süre | Model çağrısı | Ayrı bekleme | Toplam token | Önbellek dışı girdi + çıktı |
+| Scenario | Version | Time | Model calls | Separate waits | Total tokens | Uncached input + output |
 |---|---|---:|---:|---:|---:|---:|
-| Normal | v1.2 | 26,43 sn | 2 | 0 | 40.186 | 9.215 |
-| Normal | v1.2.1 | 26,81 sn | 2 | 0 | 41.663 | 9.711 |
-| Kontrollü hata | v1.2 | 27,49 sn | 3 | 1 | 60.101 | 9.010 |
-| Kontrollü hata | v1.2.1 | 24,84 sn | 2 | 0 | 41.925 | 9.926 |
+| Normal | v1.2 | 26.43 s | 2 | 0 | 40,186 | 9,215 |
+| Normal | v1.2.1 | 26.81 s | 2 | 0 | 41,663 | 9,711 |
+| Controlled failure | v1.2 | 27.49 s | 3 | 1 | 60,101 | 9,010 |
+| Controlled failure | v1.2.1 | 24.84 s | 2 | 0 | 41,925 | 9,926 |
 
-İki senaryonun toplamında v1.2.1 bir bekleme çağrısını önledi. Toplam token **%16,7 azaldı** (100.287 → 83.588), önbellek dışı girdi ve çıktı toplamı **%7,7 arttı** (18.225 → 19.637). Süre 53,92 saniyeden 51,65 saniyeye indi. Toplam token düşüşü hata koşusundan geldi. Normal koşuda v1.2 daha az token kullandı.
+Across both scenarios v1.2.1 avoided one waiting call. Total tokens **fell by 16.7%** (100,287 → 83,588), while uncached input plus output **rose by 7.7%** (18,225 → 19,637). Time went from 53.92 to 51.65 seconds. The drop in total tokens came from the failure run. In the normal run v1.2 used fewer tokens.
 
-Her senaryo sürüm başına bir kez çalıştı. Önbellek koşulları farklıydı. Bu ölçüm hazır testlerin yürütülmesini kapsıyor. Tam Lab doğrulaması, kod geliştirme ve abonelik maliyeti hakkında genelleme yapılamaz.
-
-</details>
-
-<details>
-<summary><b>İlk bekleme deneyi · v1.2 ve v1.2.1</b></summary>
-
-24 Aralık 2026’da iki bağımsız, salt okunur Sol Medium oturumunda aynı sekiz testi dörderli iki grup halinde çalıştırdık. Bir gruba 11 saniye sabit gecikme ekledik. Önce v1.2.1, ardından v1.2 çalıştı. Her oturuma ilgili sürümün ana beceri metnini ve operasyon rehberini verdik.
-
-**İki sürüm de 8/8 testi geçti.** v1.2 sonucu almak için ayrı bir bekleme çağrısı yaptı. v1.2.1 iki grubun sonucunu ilk araç çağrısında aldı.
-
-| Ölçüm | v1.2 | v1.2.1 |
-|---|---:|---:|
-| Model çağrısı | 3 | 2 |
-| Ayrı bekleme çağrısı | 1 | 0 |
-| Toplam token | 57.076 | 39.786 |
-| Önbellekten gelen girdi | 51.004 | 32.949 |
-| Önbellek dışı girdi | 5.823 | 6.621 |
-| Çıktı | 249 | 216 |
-| Önbellek dışı girdi + çıktı | 6.072 | 6.837 |
-| Süre | 23,8 sn | 24,9 sn |
-
-v1.2.1 bu koşuda **%30,3 daha az toplam token** kullandı. Önbellek dışı girdi ve çıktı toplamı ise **%12,6 arttı**. Önbellek koşulları eşitlenemediği için tek ölçümden kota tasarrufu sonucu çıkarılamaz. Deney yalnızca bekleme davranışını ölçtü. Tam Lab paketi ve `verify.py` bu karşılaştırmaya dahil edilmedi.
+Each scenario ran once per version, under different cache conditions. The measurement covers running ready-made tests. It says nothing general about full Lab verification, writing code or subscription cost.
 
 </details>
 
 <details>
-<summary><b>Uygulama geliştirme deneyi · v1.1 ve v1.2</b></summary>
+<summary><b>First waiting experiment · v1.2 and v1.2.1</b></summary>
 
-24 Aralık 2026’da Orchestra v1.1 ve v1.2 aynı hesaplama, API, arayüz ve test görevini ayrı oturumlarda tamamladı. İki sürüm de 45 bağımsız kontrolden geçti ve kör kod incelemesinde 10/10 aldı.
+On 24 December 2026 we ran the same eight tests, in two groups of four, in two independent, read-only Sol Medium sessions. We added a fixed 11-second delay to one group. v1.2.1 ran first, then v1.2. Each session received the main skill text and operations guide of its version.
 
-| Ölçüm | v1.1 | v1.2 |
+**Both versions passed 8/8 tests.** v1.2 made a separate waiting call to get the result. v1.2.1 got the results of both groups in its first tool call.
+
+| Measurement | v1.2 | v1.2.1 |
 |---|---:|---:|
-| Teslim süresi | 344,2 sn | 309,7 sn |
-| Model çağrısı | 29 | 38 |
-| Toplam token | 807.901 | 999.000 |
-| Önbellek dışı girdi + çıktı | 34.552 | 30.761 |
+| Model calls | 3 | 2 |
+| Separate waiting calls | 1 | 0 |
+| Total tokens | 57,076 | 39,786 |
+| Cached input | 51,004 | 32,949 |
+| Uncached input | 5,823 | 6,621 |
+| Output | 249 | 216 |
+| Uncached input + output | 6,072 | 6,837 |
+| Time | 23.8 s | 24.9 s |
 
-v1.2 bu görevi %10 daha hızlı tamamladı ve toplamda %23,7 daha fazla token kullandı. İki sürüm de görevi tek başına yürüttü. Bu sonuç büyük işlerde delegasyonun etkisini veya abonelik maliyetini göstermiyor.
+In this run v1.2.1 used **30.3% fewer total tokens**, but its uncached input plus output **rose by 12.6%**. Cache conditions could not be made equal, so a single measurement cannot show quota savings. The experiment measured only waiting behaviour. The full Lab suite and `verify.py` were not part of it.
 
 </details>
 
-[Deney sonuçları ve sınırlamalar](Docs/Orchestra/Mikro-AB-Sonuclar.md) · [Ortak görev ve ölçüm yöntemi](Docs/Orchestra/Mikro-AB.md)
+<details>
+<summary><b>Building an application · v1.1 and v1.2</b></summary>
 
-## Claude Code ile çalışma
+On 24 December 2026 Orchestra v1.1 and v1.2 completed the same task in separate sessions: a calculation, an API, an interface and tests. Both versions passed 45 independent checks and scored 10/10 in a blind code review.
 
-[Orchestra Claude](Skills/ancalimon-orchestra-claude/) becerisini depo kökünden Claude Code'un beceri dizinine bağlayın.
+| Measurement | v1.1 | v1.2 |
+|---|---:|---:|
+| Time to delivery | 344.2 s | 309.7 s |
+| Model calls | 29 | 38 |
+| Total tokens | 807,901 | 999,000 |
+| Uncached input + output | 34,552 | 30,761 |
+
+v1.2 finished this task 10% faster and used 23.7% more tokens in total. Both versions did the work alone, without delegating. The result does not show the effect of delegation in large jobs, or subscription cost.
+
+</details>
+
+[Results and limits](Docs/Orchestra/Mikro-AB-Sonuclar.md) · [The shared task and how it was measured](Docs/Orchestra/Mikro-AB.md)
+
+## Working with Claude Code
+
+From the repository root, link the [Orchestra Claude](Skills/ancalimon-orchestra-claude/) skill into Claude Code's skill folder.
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
 New-Item -ItemType Junction -Path "$HOME\.claude\skills\ancalimon-orchestra-claude" -Target "$PWD\Skills\ancalimon-orchestra-claude"
 ```
 
-Yeni bir Claude Code oturumunda `/ancalimon-orchestra-claude` ve ardından görevinizi yazın. Beceri yalnızca bu komutla açılır, Claude onu kendiliğinden başlatmaz. Ana oturum seçtiğiniz modeli korur, planı ve kabulü üstlenir. Büyük işlerde zor paketleri Opus'a, sınırları belli işleri Sonnet'e, toplu veri işlerini Haiku'ya verir. [Rol ve model rehberi](Skills/ancalimon-orchestra-claude/references/roller.md) seçimleri, [operasyon rehberi](Skills/ancalimon-orchestra-claude/references/operasyon.md) paralel çalışmayı açıklar.
+In a new Claude Code session, type `/ancalimon-orchestra-claude` followed by your task. The skill opens only with this command; Claude never starts it by itself. The main session keeps the model you chose and stays responsible for the plan and for acceptance. In large jobs it gives hard packages to Opus, well-bounded work to Sonnet and bulk data work to Haiku. The [role and model guide](Skills/ancalimon-orchestra-claude/references/roller.md) explains the choices, and the [operations guide](Skills/ancalimon-orchestra-claude/references/operasyon.md) explains parallel work.
 
-İş bitince `check_models.py` her alt ajan için istenen modelle çalışan modeli karşılaştırır. Bu kontrol Claude Code'un belgelenmemiş yerel kayıt biçimine dayanır ve 2.1.358 sürümüyle denendi. v0.1'in token veya kota etkisi henüz ölçülmedi.
+At the end, `check_models.py` compares the model requested for each subagent with the one that ran. The check relies on Claude Code's undocumented local log format and was tried with version 2.1.358. The effect of v0.1 on tokens or quota has not been measured yet.
 
-## Veriler nerede tutulur?
+## Where is the data kept?
 
-| Bileşen | Sorumluluk |
+| Component | What it does |
 |---|---|
-| [telemetry.py](telemetry.py) ve [Telemetry](Lab/Backend/Telemetry/) | İzinli JSONL kayıtlarını artımlı okur ve ölçümleri yerel `.runtime/fleet.db` dosyasına yazar. |
-| [Yerel API](Lab/Backend/api.py) | Yalnızca `127.0.0.1` üzerinde gözlem verisi sunar. Panelden ajan başlatma, durdurma veya Git işlemi yapma yolu yoktur. |
-| [Arayüz](Lab/Frontend/) | React ve TypeScript ile zaman çizelgelerini, geçmişi ve tüketimi gösterir. |
-| [Brain bağlantısı](Lab/Backend/Brain/brain_view.py) | Ayrı tutulan özel kasayı salt okunur açar. Farklı bir kurulumda `AVENOX_BEYIN_CLI` değişkenine `beyin.py` yolunu verin. |
+| [telemetry.py](telemetry.py) and [Telemetry](Lab/Backend/Telemetry/) | Read the JSONL logs you allowed, step by step, and write the measurements to the local file `.runtime/fleet.db`. |
+| [Local API](Lab/Backend/api.py) | Serves observation data on `127.0.0.1` only. The panel has no way to start or stop agents or to run Git. |
+| [Interface](Lab/Frontend/) | Shows timelines, history and token use with React and TypeScript. |
+| [Brain connection](Lab/Backend/Brain/brain_view.py) | Opens a separate, private vault read-only. In a different setup, point the `AVENOX_BEYIN_CLI` variable to your `beyin.py`. |
 
-Otomatik yenileme yalnızca kayıtlı oturumları izler. `--discover` daha geniş bir oturum başlığı taraması yapar. Yalnızca açıkça izin verilen kapsamda kullanın. Özel kasayı, oturum dosyalarını, SQLite yedeklerini ve kullanıcı ayarlarını Git dışında tutun.
+Automatic refresh follows only the sessions you registered. `--discover` scans session headers more widely, so use it only where you have clear permission. Keep the private vault, session files, SQLite backups and user settings out of Git.
 
-## Geliştirme ve doğrulama
+## Development and checks
 
-Test bağımlılıkları için aşağıdaki komutları depo kökünden çalıştırın. Tarayıcı testi Microsoft Edge kullanır.
+Run these commands from the repository root. The browser test uses Microsoft Edge.
 
 ```powershell
 py -3.12 -m pip install -r requirements-dev.txt
@@ -228,4 +230,4 @@ node Tests/smoke.cjs
 git diff --check
 ```
 
-[Kurulum ve kullanım](KULLANIM.md) · [Mimari, test kanıtları ve geri dönüş](Docs/Gozlem-v1.1.md) · [Orkestrasyon araştırması](Docs/Orchestra/Karsilastirma-v1.1.md) · Kaynaklar ve lisanslar: [Codex becerisi](Skills/ancalimon-orchestra/UPSTREAM.md), [Claude becerisi](Skills/ancalimon-orchestra-claude/UPSTREAM.md)
+[Setup and use](KULLANIM.md) · [Architecture, test evidence and rollback](Docs/Gozlem-v1.1.md) · [Orchestration research](Docs/Orchestra/Karsilastirma-v1.1.md) · Sources and licenses: [Codex skill](Skills/ancalimon-orchestra/UPSTREAM.md), [Claude skill](Skills/ancalimon-orchestra-claude/UPSTREAM.md)

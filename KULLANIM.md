@@ -13,7 +13,7 @@ py -3.12 server.py
 
 ## Bir oturumu izle
 
-1. Codex'te çalışmayı başlatın. Gerekirse $ancalimon-orchestra çağırın. Skills/ancalimon-orchestra dizininin Codex beceri dizinine bağlı olduğunu Beceriler ekranından kontrol edin. Yeni oturumda v1.1 başlığını doğrulayın.
+1. Codex'te çalışmayı başlatın. Gerekirse $ancalimon-orchestra çağırın. Skills/ancalimon-orchestra dizininin Codex beceri dizinine bağlı olduğunu Beceriler ekranından kontrol edin. Yeni oturumda v1.2.1 başlığını doğrulayın.
 2. Standart oturum için yalnız izinli UUID'yi kaydedin. Ortamda CODEX_THREAD_ID varsa --session gerekmez. Komut panel kapalıyken de çalışır.
 
 ~~~powershell
